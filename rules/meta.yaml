@@ -2,8 +2,14 @@ domain_set:
 - fbcdn-a.akamaihd.net
 - developers.facebook.com
 domain_suffix_set:
-- atmeta.com
-- meta.com
+- facetook.com
+- facebook-support.org
+- llama.com
+- meta.ai
+- metaaiusercontent.com
+- metaaivm.com
+- muse.ai
+- vibes.ai
 - binoculus.com
 - buyoculus.com
 - ocul.us
@@ -106,7 +112,7 @@ domain_suffix_set:
 - facebooi.com
 - facebooik.com
 - facebooik.org
-- facebooj.com
+- atmeta.com
 - facebook-corp.com
 - facebook-covid-19.com
 - facebook-ebook.com
@@ -122,7 +128,7 @@ domain_suffix_set:
 - facebook-privacy.com
 - facebook-program.com
 - facebook-studio.com
-- facebook-support.org
+- facevbook.com
 - facebook-texas-holdem.com
 - facebook-texas-holdem.net
 - facebook.br
@@ -272,9 +278,9 @@ domain_suffix_set:
 - facerbook.com
 - facesbooc.com
 - facesounds.com
-- facetook.com
-- facevbook.com
-- facewbook.co
+- facebooj.com
+- meta.com
+- fracebook.com
 - facewook.com
 - facfacebook.com
 - facfebook.com
@@ -354,7 +360,7 @@ domain_suffix_set:
 - fosebook.com
 - fpacebook.com
 - fqcebook.com
-- fracebook.com
+- facewbook.co
 - freeb.com
 - freebasics.com
 - freebasics.net
@@ -546,12 +552,6 @@ domain_suffix_set:
 - m.me
 - messenger.com
 - nbabot.net
-- llama.com
-- meta.ai
-- metaaiusercontent.com
-- metaaivm.com
-- muse.ai
-- vibes.ai
 - analytics.facebook.com
 - facebookads.com
 - pixel.facebook.com
