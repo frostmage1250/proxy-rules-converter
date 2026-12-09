@@ -11,11 +11,14 @@
 
 ```text
 dist/mihomo/        # 给 Mihomo 使用
+  apns.mrs          # Apple APNs 域名规则（domain）
+  apns-ip.mrs       # Apple APNs IP 段（ipcidr）
   claude.list       # classical 文本（含 DOMAIN-KEYWORD / IP-ASN / PROCESS-NAME，无法编码为 .mrs）
   geolocation-cn.mrs
   mcdn-block.mrs
   porn.mrs
-dist/classical/     # 给 egern 分支使用（DOMAIN-SUFFIX,x / DOMAIN,x）
+dist/classical/     # 给 egern 分支使用（DOMAIN-SUFFIX,x / DOMAIN,x / IP-CIDR*）
+  apns.list
   geolocation-cn.list
   mcdn-block.list
   porn.list
@@ -26,6 +29,7 @@ reports/            # summary.json、update-report.md
 
 ## 自定义规则来源
 
+- **apns**：维护在 `config/apns.list`（仅保留 APNs 专用域名 `push.apple.com`、`push-apple.com.akadns.net`、`courier-push-apple.com.akadns.net` 与 Apple 官方文档公布的 APNs IPv4/IPv6 子网），分别编译为 `dist/mihomo/apns.mrs`（domain）和 `dist/mihomo/apns-ip.mrs`（ipcidr），完整 classical 文本输出到 `dist/classical/apns.list` 供 `egern` 分支使用。
 - **claude**：Bett `geosite/anthropic` 在前，追加 `config/claude-supplement.list`（可直接编辑，只允许 DOMAIN / DOMAIN-SUFFIX / DOMAIN-KEYWORD / IP-CIDR / IP-CIDR6 / IP-ASN），完全相同的行只保留第一次出现，最后固定追加 `PROCESS-NAME,claude.exe`。
 - **mcdn-block**：`config/mcdn-block.list` 的四个后缀在前，合并 AdGuard-AntiPCDN-Rules（跳过 `sources.json` 中排除的通配规则），只去除完全相同的规则。
 - **porn**：按 `config/pron-sites.json` 从 Bett `category-porn` 中筛选站点域名；排除所有正则规则和 E-Hentai / ExHentai。

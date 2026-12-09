@@ -24,6 +24,7 @@ DEFAULT_SOURCES = ROOT / "config" / "sources.json"
 MCDN_BLOCK_LIST = ROOT / "config" / "mcdn-block.list"
 PRON_SITES = ROOT / "config" / "pron-sites.json"
 CLAUDE_SUPPLEMENT = ROOT / "config" / "claude-supplement.list"
+APNS_LIST = ROOT / "config" / "apns.list"
 DEFAULT_BUILD_DIR = ROOT / "build" / "mihomo"
 USER_AGENT = (
     "rules-converter-action/2.0 "
@@ -63,6 +64,53 @@ CLAUDE_SUPPLEMENT_RE = re.compile(
     r"(?:DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD),[^,\s]+"
     r"|(?:IP-CIDR|IP-CIDR6|IP-ASN),[^,\s]+(?:,no-resolve)?"
 )
+APNS_CLASSICAL_RE = re.compile(
+    r"(?:DOMAIN|DOMAIN-SUFFIX),[^,\s]+"
+    r"|(?:IP-CIDR|IP-CIDR6),[^,\s]+,no-resolve"
+)
+
+
+def parse_apns_rules(
+    text: str, source: str
+) -> tuple[list[DomainRule], list[str], list[str]]:
+    """Parse APNs classical rules and split into domain and ipcidr MRS inputs."""
+
+    domains: list[DomainRule] = []
+    ipcidrs: list[str] = []
+    classical: list[str] = []
+    for line in rule_lines(text, source):
+        if not APNS_CLASSICAL_RE.fullmatch(line):
+            raise ConversionError(f"Unsupported APNs rule in {source}: {line}")
+        kind, value = line.split(",")[:2]
+        if kind in {"DOMAIN", "DOMAIN-SUFFIX"}:
+            validate_canonical_domain(value, source, line)
+            domains.append(
+                DomainRule("exact" if kind == "DOMAIN" else "suffix", value)
+            )
+        else:
+            try:
+                network = ipaddress.ip_network(value, strict=True)
+            except ValueError as exc:
+                raise ConversionError(f"Invalid APNs CIDR in {source}: {line}") from exc
+            expected_version = 4 if kind == "IP-CIDR" else 6
+            if network.version != expected_version or str(network) != value:
+                raise ConversionError(f"Noncanonical APNs CIDR in {source}: {line}")
+            ipcidrs.append(value)
+        classical.append(line)
+    domains = list(dict.fromkeys(domains))
+    ipcidrs = list(dict.fromkeys(ipcidrs))
+    classical = list(dict.fromkeys(classical))
+    if not domains or not ipcidrs:
+        raise ConversionError(
+            f"APNs source must contain both domain and IP rules: {source}"
+        )
+    return domains, ipcidrs, classical
+
+
+def render_ipcidr_rules(entries: Sequence[str]) -> str:
+    if not entries:
+        raise ConversionError("IP-CIDR provider would be empty")
+    return "\n".join(entries) + "\n"
 
 
 def validate_claude_classical_rule(line: str, source: str) -> str:
@@ -466,9 +514,17 @@ def build(
     claude_duplicates = len(anthropic_rules) + len(claude_supplement) + 1 - len(claude_rules)
     outputs["dist/mihomo/claude.list"] = render_classical_text(claude_rules)
 
+    apns_source = APNS_LIST.read_text(encoding="utf-8")
+    apns_domains, apns_ipcidrs, apns_classical = parse_apns_rules(
+        apns_source, str(APNS_LIST)
+    )
+    intermediates["apns.list"] = render_rules(apns_domains, "mihomo")
+    intermediates["ipcidr/apns-ip.list"] = render_ipcidr_rules(apns_ipcidrs)
+    outputs["dist/classical/apns.list"] = render_classical_text(apns_classical)
+
     supplement_source = CLAUDE_SUPPLEMENT.relative_to(ROOT).as_posix()
     summary = {
-        "schema_version": 15,
+        "schema_version": 16,
         "conversion_policy": {
             "syntax_only": True,
             "source_order_preserved": True,
@@ -514,6 +570,18 @@ def build(
             "outputs": ["dist/mihomo/claude.list"],
             "format": "mihomo-classical-text",
         },
+        "apns": {
+            "canonical_source": APNS_LIST.relative_to(ROOT).as_posix(),
+            "source_sha256": sha256_text(apns_source),
+            "domain_entries": len(apns_domains),
+            "ipcidr_entries": len(apns_ipcidrs),
+            "entries": len(apns_classical),
+            "outputs": [
+                "dist/mihomo/apns.mrs",
+                "dist/mihomo/apns-ip.mrs",
+                "dist/classical/apns.list",
+            ],
+        },
         "geolocation_cn": {
             "outputs": ["dist/mihomo/geolocation-cn.mrs", "dist/classical/geolocation-cn.list"],
             "built_by": "workflow (V2Fly + MetaCubeX meta-rules-converter, decoded by Mihomo)",
@@ -549,6 +617,11 @@ def build(
         f"- Identical duplicates removed: {claude_duplicates}.",
         f"- Output rules: {len(claude_rules)}, ending with {CLAUDE_PROCESS_RULE} (dist/mihomo/claude.list).",
         "",
+        "## APNs",
+        "",
+        f"- Domain rules: {len(apns_domains)} (dist/mihomo/apns.mrs); IP-CIDR rules: {len(apns_ipcidrs)} (dist/mihomo/apns-ip.mrs).",
+        f"- Classical output rules: {len(apns_classical)} (dist/classical/apns.list).",
+        "",
     ]
     outputs["reports/update-report.md"] = "\n".join(report_lines)
     return outputs, intermediates
@@ -573,11 +646,11 @@ def write_outputs(outputs: Mapping[str, str], check: bool) -> tuple[list[str], l
 
 
 def write_intermediates(intermediates: Mapping[str, str], build_dir: Path) -> None:
-    """Write the +. domain text that convert_mrs.py compiles; never published."""
+    """Write intermediate domain/ipcidr text that convert_mrs.py compiles; never published."""
 
     build_dir.mkdir(parents=True, exist_ok=True)
-    for path in build_dir.glob("*.list"):
-        if path.name not in intermediates:
+    for path in build_dir.rglob("*.list"):
+        if path.relative_to(build_dir).as_posix() not in intermediates:
             path.unlink()
     for name, content in intermediates.items():
         atomic_write(build_dir / name, content)

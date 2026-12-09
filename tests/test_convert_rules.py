@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import convert_rules  # noqa: E402
 from convert_rules import (  # noqa: E402
+    APNS_LIST,
     CLAUDE_PROCESS_RULE,
     CLAUDE_SUPPLEMENT,
     PRON_SITES,
@@ -23,6 +24,7 @@ from convert_rules import (  # noqa: E402
     duplicate_counts,
     is_externally_managed_output,
     merge_mcdn_rules,
+    parse_apns_rules,
     parse_claude_supplement,
     parse_domain_text,
     parse_ipcidr_text,
@@ -30,8 +32,10 @@ from convert_rules import (  # noqa: E402
     parse_porn_source,
     render_classical_rules,
     render_classical_text,
+    render_ipcidr_rules,
     render_rules,
     select_pron_rules,
+    write_intermediates,
 )
 
 
@@ -218,6 +222,57 @@ class ConverterTests(unittest.TestCase):
         with self.assertRaises(ConversionError):
             build_claude_rules(parse_domain_text(".anthropic.com\n", "bett"), [])
 
+    def test_apns_file_is_valid_and_splits_domain_and_ipcidr(self) -> None:
+        domains, ipcidrs, classical = parse_apns_rules(
+            APNS_LIST.read_text(encoding="utf-8"), str(APNS_LIST)
+        )
+        self.assertEqual(
+            domains,
+            [
+                DomainRule("suffix", "push.apple.com"),
+                DomainRule("suffix", "push-apple.com.akadns.net"),
+                DomainRule("suffix", "courier-push-apple.com.akadns.net"),
+            ],
+        )
+        self.assertEqual(len(ipcidrs), 9)
+        self.assertEqual(len(classical), 12)
+        self.assertNotIn("DOMAIN-SUFFIX,akadns.net", classical)
+        self.assertNotIn("DOMAIN-KEYWORD,apple.com.edgekey.net", classical)
+        self.assertEqual(
+            render_ipcidr_rules(ipcidrs).splitlines(),
+            ipcidrs,
+        )
+
+    def test_apns_rejects_unsupported_or_noncanonical_rules(self) -> None:
+        for line in (
+            "DOMAIN-KEYWORD,apple.com.edgekey.net",
+            "DOMAIN-SUFFIX,Push.Apple.com",
+            "IP-CIDR,17.249.0.0/16",
+            "IP-CIDR,17.249.0.1/16,no-resolve",
+            "IP-CIDR,2620:149:a44::/48,no-resolve",
+            "IP-CIDR6,17.249.0.0/16,no-resolve",
+            "IP-ASN,714,no-resolve",
+        ):
+            with self.subTest(line=line), self.assertRaises(ConversionError):
+                parse_apns_rules(line + "\n", "test")
+
+    def test_write_intermediates_supports_subdirectories_and_cleans_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            build_dir = Path(temp_name) / "build"
+            (build_dir / "ipcidr").mkdir(parents=True)
+            (build_dir / "stale.list").write_text("+.old.example\n", encoding="utf-8")
+            (build_dir / "ipcidr" / "stale-ip.list").write_text(
+                "192.0.2.0/24\n", encoding="utf-8"
+            )
+            write_intermediates(
+                {"apns.list": "+.push.apple.com\n", "ipcidr/apns-ip.list": "17.249.0.0/16\n"},
+                build_dir,
+            )
+            self.assertEqual(
+                sorted(p.relative_to(build_dir).as_posix() for p in build_dir.rglob("*.list")),
+                ["apns.list", "ipcidr/apns-ip.list"],
+            )
+
     def test_classical_rendering_has_no_payload(self) -> None:
         text = render_classical_rules(
             [DomainRule("suffix", "a.example"), DomainRule("exact", "b.example")]
@@ -247,13 +302,17 @@ class ConverterTests(unittest.TestCase):
             set(outputs),
             {
                 "dist/mihomo/claude.list",
+                "dist/classical/apns.list",
                 "dist/classical/mcdn-block.list",
                 "dist/classical/porn.list",
                 "reports/summary.json",
                 "reports/update-report.md",
             },
         )
-        self.assertEqual(set(intermediates), {"mcdn-block.list", "porn.list"})
+        self.assertEqual(
+            set(intermediates),
+            {"apns.list", "ipcidr/apns-ip.list", "mcdn-block.list", "porn.list"},
+        )
 
         claude = outputs["dist/mihomo/claude.list"].splitlines()
         self.assertEqual(claude[0], "DOMAIN-SUFFIX,anthropic.com")

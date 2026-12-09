@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Compile intermediate Mihomo domain text to deterministic MRS files.
+"""Compile intermediate Mihomo domain and ipcidr text to deterministic MRS files.
 
 This wrapper deliberately delegates the binary format to Mihomo's official
-``convert-ruleset`` command. ``convert_rules.py`` writes the ``+.`` domain text
-to the gitignored ``build/mihomo/`` directory; only the ``.mrs`` files are
-published to ``dist/mihomo/``.
+``convert-ruleset`` command. ``convert_rules.py`` writes domain text to
+``build/mihomo/*.list`` and ipcidr text to ``build/mihomo/ipcidr/*.list``
+(gitignored); only the ``.mrs`` files are published to ``dist/mihomo/``.
 """
 
 from __future__ import annotations
@@ -37,9 +37,9 @@ class RuleSet:
 
 
 def discover_rule_sets(source_dir: Path, output_dir: Path) -> list[RuleSet]:
-    """Map intermediate domain text files to same-named MRS outputs."""
+    """Map intermediate domain and ipcidr text files to same-named MRS outputs."""
 
-    return [
+    rule_sets = [
         RuleSet(
             source=source,
             destination=output_dir / (source.stem + ".mrs"),
@@ -47,6 +47,24 @@ def discover_rule_sets(source_dir: Path, output_dir: Path) -> list[RuleSet]:
         )
         for source in sorted(source_dir.glob("*.list"))
     ]
+    ipcidr_dir = source_dir / "ipcidr"
+    if ipcidr_dir.is_dir():
+        rule_sets.extend(
+            RuleSet(
+                source=source,
+                destination=output_dir / (source.stem + ".mrs"),
+                behavior="ipcidr",
+            )
+            for source in sorted(ipcidr_dir.glob("*.list"))
+        )
+    seen: set[Path] = set()
+    for rule_set in rule_sets:
+        if rule_set.destination in seen:
+            raise MrsConversionError(
+                f"Duplicate MRS output name: {rule_set.destination.name}"
+            )
+        seen.add(rule_set.destination)
+    return rule_sets
 
 
 def resolve_mihomo(explicit: Path | None) -> Path:

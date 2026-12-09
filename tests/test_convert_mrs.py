@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from convert_mrs import convert_all, discover_rule_sets  # noqa: E402
+from convert_mrs import MrsConversionError, convert_all, discover_rule_sets  # noqa: E402
 
 
 def find_mihomo() -> str | None:
@@ -41,6 +41,32 @@ class MrsConverterTests(unittest.TestCase):
                 ("z.list", output_dir / "z.mrs", "domain"),
             ],
         )
+
+    def test_discovers_ipcidr_subdirectory_and_rejects_name_collision(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            source_dir = Path(temp_name) / "build"
+            output_dir = Path(temp_name) / "dist"
+            (source_dir / "ipcidr").mkdir(parents=True)
+            (source_dir / "apns.list").write_text("+.push.apple.com\n", encoding="utf-8")
+            (source_dir / "ipcidr" / "apns-ip.list").write_text(
+                "17.249.0.0/16\n2620:149:a44::/48\n", encoding="utf-8"
+            )
+
+            pairs = discover_rule_sets(source_dir, output_dir)
+            self.assertEqual(
+                [
+                    (rule_set.source.name, rule_set.destination, rule_set.behavior)
+                    for rule_set in pairs
+                ],
+                [
+                    ("apns.list", output_dir / "apns.mrs", "domain"),
+                    ("apns-ip.list", output_dir / "apns-ip.mrs", "ipcidr"),
+                ],
+            )
+
+            (source_dir / "ipcidr" / "apns.list").write_text("17.249.0.0/16\n", encoding="utf-8")
+            with self.assertRaises(MrsConversionError):
+                discover_rule_sets(source_dir, output_dir)
 
     def test_compiles_into_output_dir_and_keeps_geolocation(self) -> None:
         mihomo = find_mihomo()
