@@ -1,4 +1,16 @@
 {
+  "apns": {
+    "canonical_source": "config/apns.list",
+    "domain_entries": 3,
+    "entries": 12,
+    "ipcidr_entries": 9,
+    "outputs": [
+      "dist/mihomo/apns.mrs",
+      "dist/mihomo/apns-ip.mrs",
+      "dist/classical/apns.list"
+    ],
+    "source_sha256": "f99ebb9268757a8193e8f81975a7f981da78118dd70065dcb7ecbbf33b4b59bd"
+  },
   "claude": {
     "bett_entries": 21,
     "bett_source": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/anthropic.list",
@@ -87,7 +99,7 @@
     "upstream_domain_entries": 6521,
     "upstream_source": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list"
   },
-  "schema_version": 15,
+  "schema_version": 16,
   "sources": {
     "bett/geosite/anthropic": {
       "bytes": 389,

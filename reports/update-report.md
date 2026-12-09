@@ -22,3 +22,8 @@
 - Bett Anthropic rules: 21; supplement rules (config/claude-supplement.list): 22.
 - Identical duplicates removed: 8.
 - Output rules: 36, ending with PROCESS-NAME,claude.exe (dist/mihomo/claude.list).
+
+## APNs
+
+- Domain rules: 3 (dist/mihomo/apns.mrs); IP-CIDR rules: 9 (dist/mihomo/apns-ip.mrs).
+- Classical output rules: 12 (dist/classical/apns.list).
