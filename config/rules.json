@@ -46,6 +46,6 @@
     "mcdn-block.yaml": "custom:classical/mcdn-block.list",
     "porn.yaml": "custom:classical/porn.list",
     "geolocation-cn.yaml": "custom:classical/geolocation-cn.list",
-    "apns.yaml": "https://raw.githubusercontent.com/ttyyss2233/Tool/main/shadowrocket/rules/apns.list"
+    "apns.yaml": "custom:classical/apns.list"
   }
 }
