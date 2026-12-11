@@ -99,7 +99,19 @@
     "upstream_domain_entries": 6521,
     "upstream_source": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list"
   },
-  "schema_version": 16,
+  "proxy_gfw": {
+    "duplicates_removed": 0,
+    "entries": 7842,
+    "ipcidrs_excluded": 83,
+    "keywords_excluded": 32,
+    "outputs": [
+      "dist/mihomo/proxy-gfw.mrs",
+      "dist/classical/proxy-gfw.list"
+    ],
+    "upstream_domain_entries": 7842,
+    "upstream_source": "https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/ProxyGFW.list"
+  },
+  "schema_version": 17,
   "sources": {
     "bett/geosite/anthropic": {
       "bytes": 389,
@@ -108,13 +120,18 @@
     },
     "bett/geosite/category-porn": {
       "bytes": 191216,
-      "sha256": "78bc997d174e13cdbb3a7b29d57c59754feb07af8205885393f1af84c3b12580",
+      "sha256": "234b794ef4c0c3f8c6d66e589972c69dbc751fd0b8fa72d031a63ce9d3985c85",
       "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list"
     },
     "mcdn/adguard": {
       "bytes": 1159,
       "sha256": "33ced7c2daf1e4ced2e605f76d5f3b9d93cac698d601584cc7232a47b3128c4b",
       "url": "https://raw.githubusercontent.com/xianhongtao/AdGuard-AntiPCDN-Rules/refs/heads/main/adguard.txt"
+    },
+    "repcz/proxy-gfw": {
+      "bytes": 216515,
+      "sha256": "4678035f3a6922235b4305874cfb93a8b7d961d7bbe6179535f18809507ff2fe",
+      "url": "https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/ProxyGFW.list"
     }
   }
 }

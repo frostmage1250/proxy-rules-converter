@@ -27,3 +27,9 @@
 
 - Domain rules: 3 (dist/mihomo/apns.mrs); IP-CIDR rules: 9 (dist/mihomo/apns-ip.mrs).
 - Classical output rules: 12 (dist/classical/apns.list).
+
+## ProxyGFW
+
+- Repcz ProxyGFW domain rules: 7842; keywords excluded: 32; IP-CIDR rules excluded: 83.
+- Identical duplicates removed: 0.
+- Output rules: 7842 (dist/mihomo/proxy-gfw.mrs, dist/classical/proxy-gfw.list).
