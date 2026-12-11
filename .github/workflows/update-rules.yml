@@ -83,7 +83,10 @@ jobs:
           curl --fail --location --silent --show-error \
             "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list" \
             --output "${RUNNER_TEMP}/category-porn.list"
-          python src/convert_rules.py --mcdn-source "${RUNNER_TEMP}/mcdn-adguard.txt" --porn-source "${RUNNER_TEMP}/category-porn.list"
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/ProxyGFW.list" \
+            --output "${RUNNER_TEMP}/proxy-gfw.list"
+          python src/convert_rules.py --mcdn-source "${RUNNER_TEMP}/mcdn-adguard.txt" --porn-source "${RUNNER_TEMP}/category-porn.list" --proxy-gfw-source "${RUNNER_TEMP}/proxy-gfw.list"
           python src/convert_mrs.py
 
       - name: Build V2Fly geolocation-cn and compile MRS

@@ -17,11 +17,13 @@ dist/mihomo/        # 给 Mihomo 使用
   geolocation-cn.mrs
   mcdn-block.mrs
   porn.mrs
+  proxy-gfw.mrs
 dist/classical/     # 给 egern 分支使用（DOMAIN-SUFFIX,x / DOMAIN,x / IP-CIDR*）
   apns.list
   geolocation-cn.list
   mcdn-block.list
   porn.list
+  proxy-gfw.list
 reports/            # summary.json、update-report.md
 ```
 
@@ -34,6 +36,7 @@ reports/            # summary.json、update-report.md
 - **mcdn-block**：`config/mcdn-block.list` 的四个后缀在前，合并 AdGuard-AntiPCDN-Rules（跳过 `sources.json` 中排除的通配规则），只去除完全相同的规则。
 - **porn**：按 `config/pron-sites.json` 从 Bett `category-porn` 中筛选站点域名；排除所有正则规则和 E-Hentai / ExHentai。
 - **geolocation-cn**：每次拉取最新 V2Fly domain-list-community，用官方生成器展开 `geolocation-cn` 并排除 `@ads`，再由 MetaCubeX/meta-rules-converter 编译为 `.mrs`；随后用 Mihomo 解码并转换为 `dist/classical/geolocation-cn.list`。
+- **proxy-gfw**：拉取 Repcz/Tool（`X` 分支 `mihomo/Rules/ProxyGFW.list`），仅保留规范的 `DOMAIN` / `DOMAIN-SUFFIX` 规则并剔除 `DOMAIN-KEYWORD` 与 `IP-CIDR` / `IP-CIDR6`，分别输出为 `dist/mihomo/proxy-gfw.mrs`（domain）和 `dist/classical/proxy-gfw.list` 供 `egern` 分支使用。
 
 ## 工作流
 

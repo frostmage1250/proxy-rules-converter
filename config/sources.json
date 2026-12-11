@@ -11,5 +11,8 @@
   },
   "porn": {
     "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list"
+  },
+  "proxy_gfw": {
+    "url": "https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/ProxyGFW.list"
   }
 }

@@ -30,6 +30,7 @@ from convert_rules import (  # noqa: E402
     parse_ipcidr_text,
     parse_mcdn_adguard,
     parse_porn_source,
+    parse_proxy_gfw_source,
     render_classical_rules,
     render_classical_text,
     render_ipcidr_rules,
@@ -96,6 +97,36 @@ class ConverterTests(unittest.TestCase):
         for source in ["DOMAIN-KEYWORD,example\n", "DOMAIN-REGEX,example.*\n", "DOMAIN-SUFFIX,Example.COM\n"]:
             with self.subTest(source=source), self.assertRaises(ConversionError):
                 parse_porn_source(source, "test")
+
+    def test_proxy_gfw_keeps_domains_and_excludes_keywords_and_ipcidrs(self) -> None:
+        rules, excluded_keywords, excluded_ipcidrs = parse_proxy_gfw_source(
+            "# Repcz ProxyGFW\n"
+            "DOMAIN,gemini.google.com\n"
+            "DOMAIN-SUFFIX,pixiv.net\n"
+            "DOMAIN-KEYWORD,google\n"
+            "IP-CIDR,1.201.0.0/24,no-resolve\n"
+            "IP-CIDR6,2001:db8::/32,no-resolve\n",
+            "test",
+        )
+        self.assertEqual(excluded_keywords, 1)
+        self.assertEqual(excluded_ipcidrs, 2)
+        self.assertEqual(
+            rules,
+            [
+                DomainRule("exact", "gemini.google.com"),
+                DomainRule("suffix", "pixiv.net"),
+            ],
+        )
+
+    def test_proxy_gfw_rejects_unsupported_noncanonical_or_empty_source(self) -> None:
+        for source in [
+            "DOMAIN-REGEX,^example$\n",
+            "GEOIP,CN\n",
+            "DOMAIN-SUFFIX,Example.COM\n",
+            "DOMAIN-KEYWORD,google\nIP-CIDR,1.201.0.0/24,no-resolve\n",
+        ]:
+            with self.subTest(source=source), self.assertRaises(ConversionError):
+                parse_proxy_gfw_source(source, "test")
 
     def test_mcdn_adguard_merge_removes_only_identical_rules(self) -> None:
         local = parse_domain_text(
@@ -289,14 +320,27 @@ class ConverterTests(unittest.TestCase):
                 porn_lines.append(f"DOMAIN-SUFFIX,{domain}")
         anthropic = "+.anthropic.com\nservd-anthropic-website.b-cdn.net\n"
         adguard = "! test\n||mcdn.bilivideo.com^$important\n||pcdn.example.com^\n"
+        proxy_gfw = (
+            "# test\n"
+            "DOMAIN,gemini.google.com\n"
+            "DOMAIN-SUFFIX,pixiv.net\n"
+            "DOMAIN-SUFFIX,pixiv.net\n"
+            "DOMAIN-KEYWORD,google\n"
+            "IP-CIDR,1.201.0.0/24,no-resolve\n"
+        )
         with tempfile.TemporaryDirectory() as temp_name:
             porn_path = Path(temp_name) / "category-porn.list"
             mcdn_path = Path(temp_name) / "adguard.txt"
+            proxy_gfw_path = Path(temp_name) / "proxy-gfw.list"
             porn_path.write_text("\n".join(porn_lines) + "\n", encoding="utf-8")
             mcdn_path.write_text(adguard, encoding="utf-8")
+            proxy_gfw_path.write_text(proxy_gfw, encoding="utf-8")
             with mock.patch.object(convert_rules, "fetch_text", return_value=anthropic):
                 outputs, intermediates = build(
-                    ROOT / "config" / "sources.json", mcdn_path, porn_path
+                    ROOT / "config" / "sources.json",
+                    mcdn_path,
+                    porn_path,
+                    proxy_gfw_path,
                 )
         self.assertEqual(
             set(outputs),
@@ -305,13 +349,30 @@ class ConverterTests(unittest.TestCase):
                 "dist/classical/apns.list",
                 "dist/classical/mcdn-block.list",
                 "dist/classical/porn.list",
+                "dist/classical/proxy-gfw.list",
                 "reports/summary.json",
                 "reports/update-report.md",
             },
         )
         self.assertEqual(
             set(intermediates),
-            {"apns.list", "ipcidr/apns-ip.list", "mcdn-block.list", "porn.list"},
+            {
+                "apns.list",
+                "ipcidr/apns-ip.list",
+                "mcdn-block.list",
+                "porn.list",
+                "proxy-gfw.list",
+            },
+        )
+
+        proxy_gfw_classical = outputs["dist/classical/proxy-gfw.list"].splitlines()
+        self.assertEqual(
+            proxy_gfw_classical,
+            ["DOMAIN,gemini.google.com", "DOMAIN-SUFFIX,pixiv.net"],
+        )
+        self.assertEqual(
+            intermediates["proxy-gfw.list"].splitlines(),
+            ["gemini.google.com", "+.pixiv.net"],
         )
 
         claude = outputs["dist/mihomo/claude.list"].splitlines()

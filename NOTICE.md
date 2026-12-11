@@ -4,6 +4,7 @@ This project downloads and transforms public rule data from these upstream proje
 
 - xianhongtao/AdGuard-AntiPCDN-Rules (MCDN block source): <https://github.com/xianhongtao/AdGuard-AntiPCDN-Rules>.
 - appshubcc/bett-rules: <https://github.com/appshubcc/bett-rules>.
+- Repcz/Tool (ProxyGFW source): <https://github.com/Repcz/Tool>.
 - V2Fly domain-list-community: <https://github.com/v2fly/domain-list-community>, MIT.
 - MetaCubeX meta-rules-converter (MRS format generation only): <https://github.com/MetaCubeX/meta-rules-converter>, GPL-3.0.
 

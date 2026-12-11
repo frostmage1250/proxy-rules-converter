@@ -229,6 +229,32 @@ def parse_porn_source(text: str, source: str) -> tuple[list[DomainRule], int]:
     return rules, excluded_regex
 
 
+def parse_proxy_gfw_source(
+    text: str, source: str
+) -> tuple[list[DomainRule], int, int]:
+    """Keep ProxyGFW domain rules and explicitly drop keywords and IP CIDRs."""
+    rules: list[DomainRule] = []
+    excluded_keywords = 0
+    excluded_ipcidrs = 0
+    for line in rule_lines(text, source):
+        kind, separator, value = line.partition(",")
+        if not separator or not value:
+            raise ConversionError(f"Invalid proxy-gfw rule in {source}: {line}")
+        if kind == "DOMAIN-KEYWORD":
+            excluded_keywords += 1
+            continue
+        if kind in {"IP-CIDR", "IP-CIDR6"}:
+            excluded_ipcidrs += 1
+            continue
+        if kind not in {"DOMAIN", "DOMAIN-SUFFIX"}:
+            raise ConversionError(f"Unsupported proxy-gfw rule in {source}: {line}")
+        domain = validate_canonical_domain(value, source, line)
+        rules.append(DomainRule("exact" if kind == "DOMAIN" else "suffix", domain))
+    if not rules:
+        raise ConversionError(f"proxy-gfw has no domain rules: {source}")
+    return rules, excluded_keywords, excluded_ipcidrs
+
+
 def select_pron_rules(
     rules: Sequence[DomainRule], selection: Mapping[str, object]
 ) -> list[DomainRule]:
@@ -444,7 +470,9 @@ def managed_files() -> set[str]:
 
 def build(
     sources_path: Path,
-    mcdn_source_path: Path | None = None, porn_source_path: Path | None = None,
+    mcdn_source_path: Path | None = None,
+    porn_source_path: Path | None = None,
+    proxy_gfw_source_path: Path | None = None,
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Return (published outputs under dist/ and reports/, intermediate MRS sources)."""
 
@@ -522,9 +550,24 @@ def build(
     intermediates["ipcidr/apns-ip.list"] = render_ipcidr_rules(apns_ipcidrs)
     outputs["dist/classical/apns.list"] = render_classical_text(apns_classical)
 
+    proxy_gfw_url = config["proxy_gfw"]["url"]
+    if proxy_gfw_source_path is None:
+        proxy_gfw_text = download("repcz/proxy-gfw", proxy_gfw_url)
+    else:
+        proxy_gfw_text = proxy_gfw_source_path.read_text(encoding="utf-8-sig")
+        record("repcz/proxy-gfw", proxy_gfw_url, proxy_gfw_text)
+    (
+        proxy_gfw_upstream_rules,
+        proxy_gfw_keywords_excluded,
+        proxy_gfw_ipcidrs_excluded,
+    ) = parse_proxy_gfw_source(proxy_gfw_text, proxy_gfw_url)
+    proxy_gfw_rules = list(dict.fromkeys(proxy_gfw_upstream_rules))
+    intermediates["proxy-gfw.list"] = render_rules(proxy_gfw_rules, "mihomo")
+    outputs["dist/classical/proxy-gfw.list"] = render_classical_rules(proxy_gfw_rules)
+
     supplement_source = CLAUDE_SUPPLEMENT.relative_to(ROOT).as_posix()
     summary = {
-        "schema_version": 16,
+        "schema_version": 17,
         "conversion_policy": {
             "syntax_only": True,
             "source_order_preserved": True,
@@ -586,6 +629,15 @@ def build(
             "outputs": ["dist/mihomo/geolocation-cn.mrs", "dist/classical/geolocation-cn.list"],
             "built_by": "workflow (V2Fly + MetaCubeX meta-rules-converter, decoded by Mihomo)",
         },
+        "proxy_gfw": {
+            "upstream_source": proxy_gfw_url,
+            "upstream_domain_entries": len(proxy_gfw_upstream_rules),
+            "keywords_excluded": proxy_gfw_keywords_excluded,
+            "ipcidrs_excluded": proxy_gfw_ipcidrs_excluded,
+            "duplicates_removed": len(proxy_gfw_upstream_rules) - len(proxy_gfw_rules),
+            "entries": len(proxy_gfw_rules),
+            "outputs": ["dist/mihomo/proxy-gfw.mrs", "dist/classical/proxy-gfw.list"],
+        },
     }
     outputs["reports/summary.json"] = (
         json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
@@ -621,6 +673,12 @@ def build(
         "",
         f"- Domain rules: {len(apns_domains)} (dist/mihomo/apns.mrs); IP-CIDR rules: {len(apns_ipcidrs)} (dist/mihomo/apns-ip.mrs).",
         f"- Classical output rules: {len(apns_classical)} (dist/classical/apns.list).",
+        "",
+        "## ProxyGFW",
+        "",
+        f"- Repcz ProxyGFW domain rules: {len(proxy_gfw_upstream_rules)}; keywords excluded: {proxy_gfw_keywords_excluded}; IP-CIDR rules excluded: {proxy_gfw_ipcidrs_excluded}.",
+        f"- Identical duplicates removed: {len(proxy_gfw_upstream_rules) - len(proxy_gfw_rules)}.",
+        f"- Output rules: {len(proxy_gfw_rules)} (dist/mihomo/proxy-gfw.mrs, dist/classical/proxy-gfw.list).",
         "",
     ]
     outputs["reports/update-report.md"] = "\n".join(report_lines)
@@ -661,6 +719,7 @@ def main() -> int:
     parser.add_argument("--sources", type=Path, default=DEFAULT_SOURCES)
     parser.add_argument("--mcdn-source", type=Path, help="Already fetched AdGuard snapshot")
     parser.add_argument("--porn-source", type=Path, help="Already fetched category-porn snapshot")
+    parser.add_argument("--proxy-gfw-source", type=Path, help="Already fetched Repcz ProxyGFW snapshot")
     parser.add_argument(
         "--build-dir",
         type=Path,
@@ -675,7 +734,10 @@ def main() -> int:
     args = parser.parse_args()
     try:
         outputs, intermediates = build(
-            args.sources.resolve(), args.mcdn_source, args.porn_source
+            args.sources.resolve(),
+            args.mcdn_source,
+            args.porn_source,
+            args.proxy_gfw_source,
         )
         write_intermediates(intermediates, args.build_dir.resolve())
         changed, stale = write_outputs(outputs, args.check)
