@@ -33,6 +33,10 @@
     "cn.yaml": "bett:geosite/classical/cn.list",
     "cn-ip.yaml": "bett:geoip/classical/cn.list",
     "private-ip.yaml": "bett:geoip/classical/private.list",
+    "private-ip-no-resolve.yaml": {
+      "source": "bett:geoip/classical/private.list",
+      "no_resolve": true
+    },
     "openai-ip.yaml": "bett:geoip/classical/openai.list",
     "google-ip.yaml": "bett:geoip/classical/google.list",
     "telegram-ip.yaml": "bett:geoip/classical/telegram.list",

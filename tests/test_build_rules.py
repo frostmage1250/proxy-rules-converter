@@ -66,6 +66,11 @@ class ConvertTest(unittest.TestCase):
         with self.assertRaisesRegex(BuildError, "no-resolve"):
             convert("IP-CIDR,1.2.3.0/24,no-resolve\nIP-CIDR,5.6.7.0/24", "t")
 
+    def test_force_no_resolve(self):
+        rules, _ = convert("IP-CIDR,10.0.0.0/8\nIP-CIDR6,fc00::/7", "t", force_no_resolve=True)
+        self.assertIs(rules["no_resolve"], True)
+        self.assertEqual(list(rules)[-1], "no_resolve")
+
     def test_unknown_type_fails_with_location(self):
         with self.assertRaisesRegex(BuildError, r"rules\.list:2: .*GEOIP"):
             convert("DOMAIN,a.com\nGEOIP,CN", "rules.list")

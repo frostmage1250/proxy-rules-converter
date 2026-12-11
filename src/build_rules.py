@@ -35,7 +35,7 @@ class BuildError(RuntimeError):
     pass
 
 
-def convert(text, name, skip_types=()):
+def convert(text, name, skip_types=(), force_no_resolve=None):
     """Convert classical `TYPE,VALUE[,options]` lines to an Egern rule set; return (rules, skipped)."""
     fields, skipped, no_resolve = {}, {}, set()
     for number, raw in enumerate(text.splitlines(), 1):
@@ -74,10 +74,10 @@ def convert(text, name, skip_types=()):
         fields.setdefault(field, {})[value] = None  # dict keeps first-occurrence order, drops duplicates
     if not fields:
         raise BuildError(f"{name}: no rules left after conversion")
-    if len(no_resolve) > 1:
+    if force_no_resolve is None and len(no_resolve) > 1:
         raise BuildError(f"{name}: some IP rules use no-resolve and some do not")
     rules = {field: list(values) for field, values in fields.items()}
-    if no_resolve == {True}:
+    if (force_no_resolve is True and no_resolve) or (force_no_resolve is None and no_resolve == {True}):
         rules["no_resolve"] = True
     return rules, skipped
 
@@ -130,7 +130,8 @@ def main(argv=None):
     outputs = {}  # convert everything before touching rules/
     for filename, entry in entries.items():
         url, skip_types = resolve(entry, manifest["sources"])
-        rules, skipped = convert(download(url), filename, skip_types)
+        force_no_resolve = entry.get("no_resolve") if isinstance(entry, dict) else None
+        rules, skipped = convert(download(url), filename, skip_types, force_no_resolve=force_no_resolve)
         outputs[filename] = dump(rules)
         counts = ", ".join(f"{k}={len(v)}" for k, v in rules.items() if isinstance(v, list))
         extra = "".join(f", skipped {k}={n}" for k, n in skipped.items())
