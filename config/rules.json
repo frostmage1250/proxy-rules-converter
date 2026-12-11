@@ -50,6 +50,7 @@
     "mcdn-block.yaml": "custom:classical/mcdn-block.list",
     "porn.yaml": "custom:classical/porn.list",
     "geolocation-cn.yaml": "custom:classical/geolocation-cn.list",
+    "proxy-gfw.yaml": "custom:classical/proxy-gfw.list",
     "apns.yaml": {
       "source": "custom:classical/apns.list",
       "skip_types": ["IP-CIDR", "IP-CIDR6"]

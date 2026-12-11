@@ -3,6 +3,7 @@
 This project downloads and transforms public rule data from these upstream projects:
 
 - appshubcc/bett-rules: <https://github.com/appshubcc/bett-rules>.
+- Repcz/Tool (ProxyGFW source): <https://github.com/Repcz/Tool>.
 - V2Fly domain-list-community (upstream of bett-rules geosite data): <https://github.com/v2fly/domain-list-community>, MIT.
 - ttyyss2233/Tool (APNs rule list): <https://github.com/ttyyss2233/Tool>.
 
