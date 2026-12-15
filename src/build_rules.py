@@ -35,7 +35,7 @@ class BuildError(RuntimeError):
     pass
 
 
-def _parse_into(text, name, skip_types, fields, skipped, no_resolve):
+def _parse_into(text, name, skip_types, fields, skipped, no_resolve, exclude=()):
     for number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith(("#", "//", ";")):
@@ -52,6 +52,8 @@ def _parse_into(text, name, skip_types, fields, skipped, no_resolve):
         value, *options = [rest] if kind == "DOMAIN-REGEX" else [p.strip() for p in rest.split(",")]
         if not value:
             raise BuildError(f"{where}: missing value")
+        if value in exclude:
+            continue
         if any(option != "no-resolve" for option in options) or (options and kind not in IP_TYPES):
             raise BuildError(f"{where}: unsupported options {options}")
         field = FIELDS[kind]
@@ -73,10 +75,11 @@ def _parse_into(text, name, skip_types, fields, skipped, no_resolve):
 
 
 def convert_many(inputs, name, force_no_resolve=None):
-    """Convert and merge multiple (text, label, skip_types) classical sources into an Egern rule set."""
+    """Convert and merge multiple (text, label, skip_types[, exclude]) classical sources into one Egern rule set."""
     fields, skipped, no_resolve = {}, {}, set()
-    for text, label, skip_types in inputs:
-        _parse_into(text, label, skip_types, fields, skipped, no_resolve)
+    for text, label, skip_types, *rest in inputs:
+        exclude = rest[0] if rest else ()
+        _parse_into(text, label, skip_types, fields, skipped, no_resolve, exclude=exclude)
     if not fields:
         raise BuildError(f"{name}: no rules left after conversion")
     if force_no_resolve is None and len(no_resolve) > 1:
@@ -87,28 +90,30 @@ def convert_many(inputs, name, force_no_resolve=None):
     return rules, skipped
 
 
-def convert(text, name, skip_types=(), force_no_resolve=None):
+def convert(text, name, skip_types=(), force_no_resolve=None, exclude=()):
     """Convert classical `TYPE,VALUE[,options]` lines to an Egern rule set; return (rules, skipped)."""
-    return convert_many([(text, name, skip_types)], name, force_no_resolve=force_no_resolve)
+    return convert_many([(text, name, skip_types, exclude)], name, force_no_resolve=force_no_resolve)
 
 
 def resolve(entry, sources):
-    """Return (url, skip_types) for a manifest entry: "prefix:path", a full URL, or {"source": ..., "skip_types": [...]}."""
+    """Return (url, skip_types, exclude) for a manifest entry: "prefix:path", a full URL, or {"source": ...}."""
     options = entry if isinstance(entry, dict) else {"source": entry}
     source = options["source"]
     prefix, _, path = source.partition(":")
     if prefix in sources:
-        url = sources[prefix]["base"] + urllib.parse.quote(path)  # quotes "@" and "!" in Bett names
-        skip = sources[prefix].get("skip_types", [])
+        src = sources[prefix]
+        url = src["base"] + urllib.parse.quote(path)  # quotes "@" and "!" in Bett names
+        skip = src.get("skip_types", [])
+        exclude = src.get("exclude", [])
     elif source.startswith("https://"):
-        url, skip = source, []
+        url, skip, exclude = source, [], []
     else:
         raise BuildError(f"Unknown source {source!r}")
-    return url, set(options.get("skip_types", skip))
+    return url, set(options.get("skip_types", skip)), set(options.get("exclude", exclude))
 
 
 def resolve_all(entry, sources):
-    """Return [(url, skip_types), ...] for a single-source or multi-source manifest entry."""
+    """Return [(url, skip_types, exclude), ...] for a single-source or multi-source manifest entry."""
     if isinstance(entry, dict) and "sources" in entry:
         if "source" in entry:
             raise BuildError("Entry cannot specify both 'source' and 'sources'")
@@ -116,12 +121,13 @@ def resolve_all(entry, sources):
         if not isinstance(raw_sources, list) or not raw_sources:
             raise BuildError("Entry 'sources' must be a non-empty list")
         override_skip = entry.get("skip_types")
+        extra_exclude = set(entry.get("exclude", ()))
         resolved = []
         for item in raw_sources:
-            url, skip = resolve(item, sources)
+            url, skip, exclude = resolve(item, sources)
             if override_skip is not None and not (isinstance(item, dict) and "skip_types" in item):
                 skip = set(override_skip)
-            resolved.append((url, skip))
+            resolved.append((url, skip, exclude | extra_exclude))
         return resolved
     return [resolve(entry, sources)]
 
@@ -161,8 +167,8 @@ def main(argv=None):
         resolved_sources = resolve_all(entry, manifest["sources"])
         force_no_resolve = entry.get("no_resolve") if isinstance(entry, dict) else None
         inputs = [
-            (download(url), filename if len(resolved_sources) == 1 else f"{filename} ({url})", skip_types)
-            for url, skip_types in resolved_sources
+            (download(url), filename if len(resolved_sources) == 1 else f"{filename} ({url})", skip_types, exclude)
+            for url, skip_types, exclude in resolved_sources
         ]
         rules, skipped = convert_many(inputs, filename, force_no_resolve=force_no_resolve)
         outputs[filename] = dump(rules)

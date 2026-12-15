@@ -92,7 +92,7 @@ class ConvertTest(unittest.TestCase):
         rules, skipped = convert_many(
             [
                 ("DOMAIN,a.com\nDOMAIN,b.com\nDOMAIN-REGEX,^x$", "s1", {"DOMAIN-REGEX"}),
-                ("DOMAIN,b.com\nDOMAIN,c.com\nDOMAIN-REGEX,^y$", "s2", set()),
+                ("DOMAIN,watermark.example\nDOMAIN,b.com\nDOMAIN,c.com\nDOMAIN-REGEX,^y$", "s2", set(), {"watermark.example"}),
             ],
             "merged.yaml",
         )
@@ -103,19 +103,20 @@ class ConvertTest(unittest.TestCase):
 class ResolveTest(unittest.TestCase):
     SOURCES = {
         "bett": {"base": "https://example.com/geo/", "skip_types": ["DOMAIN-REGEX"]},
-        "sukka": {"base": "https://ruleset.skk.moe/List/"},
+        "sukka": {"base": "https://ruleset.skk.moe/List/", "exclude": ["watermark.example"]},
     }
 
     def test_prefix_quotes_path_and_inherits_skip_types(self):
-        url, skip = resolve("bett:geosite/classical/geolocation-!cn.list", self.SOURCES)
+        url, skip, exclude = resolve("bett:geosite/classical/geolocation-!cn.list", self.SOURCES)
         self.assertEqual(url, "https://example.com/geo/geosite/classical/geolocation-%21cn.list")
         self.assertEqual(skip, {"DOMAIN-REGEX"})
-        url, _ = resolve("bett:geosite/classical/apple@cn.list", self.SOURCES)
+        self.assertEqual(exclude, set())
+        url, _, _ = resolve("bett:geosite/classical/apple@cn.list", self.SOURCES)
         self.assertTrue(url.endswith("/apple%40cn.list"))
 
     def test_full_url_and_override(self):
-        self.assertEqual(resolve("https://x.org/a.list", self.SOURCES), ("https://x.org/a.list", set()))
-        _, skip = resolve({"source": "bett:a.list", "skip_types": []}, self.SOURCES)
+        self.assertEqual(resolve("https://x.org/a.list", self.SOURCES), ("https://x.org/a.list", set(), set()))
+        _, skip, _ = resolve({"source": "bett:a.list", "skip_types": []}, self.SOURCES)
         self.assertEqual(skip, set())
 
     def test_unknown_prefix_fails(self):
@@ -130,8 +131,8 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(
             resolved,
             [
-                ("https://example.com/geo/a.list", {"DOMAIN-REGEX"}),
-                ("https://ruleset.skk.moe/List/non_ip/apple_intelligence.conf", set()),
+                ("https://example.com/geo/a.list", {"DOMAIN-REGEX"}, set()),
+                ("https://ruleset.skk.moe/List/non_ip/apple_intelligence.conf", set(), {"watermark.example"}),
             ],
         )
 

@@ -8,7 +8,8 @@
       "base": "https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/main/dist/"
     },
     "sukka": {
-      "base": "https://ruleset.skk.moe/List/"
+      "base": "https://ruleset.skk.moe/List/",
+      "exclude": ["7h15.rul353t.1s.m4d3.by.sukk4w.skk.moe"]
     }
   },
   "rules": {
