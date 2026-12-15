@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from build_rules import BuildError, convert, resolve  # noqa: E402
+from build_rules import BuildError, convert, convert_many, resolve, resolve_all  # noqa: E402
 
 
 class ConvertTest(unittest.TestCase):
@@ -88,9 +88,23 @@ class ConvertTest(unittest.TestCase):
         with self.assertRaises(BuildError):
             convert("# only comments\nPROCESS-NAME,a.exe", "t")
 
+    def test_convert_many_merges_and_deduplicates_with_per_source_skip_types(self):
+        rules, skipped = convert_many(
+            [
+                ("DOMAIN,a.com\nDOMAIN,b.com\nDOMAIN-REGEX,^x$", "s1", {"DOMAIN-REGEX"}),
+                ("DOMAIN,b.com\nDOMAIN,c.com\nDOMAIN-REGEX,^y$", "s2", set()),
+            ],
+            "merged.yaml",
+        )
+        self.assertEqual(rules, {"domain_set": ["a.com", "b.com", "c.com"], "domain_regex_set": ["^y$"]})
+        self.assertEqual(skipped, {"DOMAIN-REGEX": 1})
+
 
 class ResolveTest(unittest.TestCase):
-    SOURCES = {"bett": {"base": "https://example.com/geo/", "skip_types": ["DOMAIN-REGEX"]}}
+    SOURCES = {
+        "bett": {"base": "https://example.com/geo/", "skip_types": ["DOMAIN-REGEX"]},
+        "sukka": {"base": "https://ruleset.skk.moe/List/"},
+    }
 
     def test_prefix_quotes_path_and_inherits_skip_types(self):
         url, skip = resolve("bett:geosite/classical/geolocation-!cn.list", self.SOURCES)
@@ -107,6 +121,24 @@ class ResolveTest(unittest.TestCase):
     def test_unknown_prefix_fails(self):
         with self.assertRaises(BuildError):
             resolve("nope:a.list", self.SOURCES)
+
+    def test_resolve_all_multi_source(self):
+        resolved = resolve_all(
+            {"sources": ["bett:a.list", "sukka:non_ip/apple_intelligence.conf"]},
+            self.SOURCES,
+        )
+        self.assertEqual(
+            resolved,
+            [
+                ("https://example.com/geo/a.list", {"DOMAIN-REGEX"}),
+                ("https://ruleset.skk.moe/List/non_ip/apple_intelligence.conf", set()),
+            ],
+        )
+
+    def test_resolve_all_invalid_multi_source_fails(self):
+        for bad in ({"sources": []}, {"source": "bett:a.list", "sources": ["bett:b.list"]}):
+            with self.subTest(bad=bad), self.assertRaises(BuildError):
+                resolve_all(bad, self.SOURCES)
 
 
 if __name__ == "__main__":

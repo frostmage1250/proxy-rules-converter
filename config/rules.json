@@ -6,11 +6,20 @@
     },
     "custom": {
       "base": "https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/main/dist/"
+    },
+    "sukka": {
+      "base": "https://ruleset.skk.moe/List/"
     }
   },
   "rules": {
     "private.yaml": "bett:geosite/classical/private.list",
     "category-ai-cn.yaml": "bett:geosite/classical/category-ai-cn.list",
+    "apple-intelligence.yaml": {
+      "sources": [
+        "bett:geosite/classical/apple-intelligence.list",
+        "sukka:non_ip/apple_intelligence.conf"
+      ]
+    },
     "appletv.yaml": "bett:geosite/classical/apple-tvplus.list",
     "apple-podcasts.yaml": "bett:geosite/classical/apple-podcasts.list",
     "apple-cn.yaml": "bett:geosite/classical/apple@cn.list",
