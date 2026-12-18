@@ -1,5 +1,6 @@
 domain_set:
 - adobeereg.com
+- browser-intake-datadoghq.com
 - 1password.drift.click
 - agb9r0ad.qllfkl.com
 - aurora-customization-usw2.lithium.com
@@ -32,6 +33,7 @@ domain_set:
 - ntp6.ntp-servers.net
 - ntp7.ntp-servers.net
 - ood.opsource.net
+- openai.qualtrics.com
 - q676790b.pmhcjk.com
 - rink.hockeyapp.net
 - roovza-launches.appsflyersdk.com
@@ -6384,9 +6386,12 @@ domain_suffix_set:
 - adp.com
 - adporn.cc
 - adpornu.xyz
+- ads-pixiv.net
 - ads-twitter.com
 - adsafeprotected.com
 - adsense.com
+- adsensecustomsearchads.com
+- adsenseformobileapps.com
 - adskcloud.com
 - adskcloud.net
 - adskeng.net
@@ -6458,6 +6463,10 @@ domain_suffix_set:
 - adventuresbydisney.com
 - advertfan.com
 - advertisercommunity.com
+- advertiserscommunity.com
+- adwords-community.com
+- adwords.com
+- adwordsexpress.com
 - adx.promo
 - ae.org
 - ae101.co
@@ -7239,6 +7248,8 @@ domain_suffix_set:
 - apornotube.net
 - aporntv.com
 - apornvideo.com
+- app-ads-services.com
+- app-analytics-services-att.com
 - app-analytics-services.com
 - app-dynamics.com
 - app-measurement-cn.com
@@ -9529,6 +9540,7 @@ domain_suffix_set:
 - bluefuli.email
 - bluehatil.com
 - bluehatnights.com
+- bluekai.com
 - bluemix.com
 - bluemix.net
 - bluemv.net
@@ -12855,6 +12867,7 @@ domain_suffix_set:
 - doubibackup.com
 - doubiyunbackup.com
 - doubleclick-cn.net
+- doubleclick.com
 - doubleclick.net
 - doublehop.me
 - doublethinklab.org
@@ -16234,6 +16247,9 @@ domain_suffix_set:
 - google.org
 - google.ventures
 - googleacquisitionmigration.com
+- googleadapis.com
+- googleads-cn.com
+- googleads.com
 - googleadservices-cn.com
 - googleadservices.com
 - googleanalytics.com
@@ -18267,6 +18283,7 @@ domain_suffix_set:
 - ilovexs.com
 - ilulu.fun
 - ilulu.live
+- im-apps.net
 - imac-apple.com
 - imac-applecomputer.com
 - imac.co
@@ -20311,6 +20328,7 @@ domain_suffix_set:
 - laddervpn.com
 - laddervpn.net
 - ladies.com
+- ladsp.com
 - ladybaba.net
 - ladyboygold.com
 - ladyboypornonly.com
@@ -22127,6 +22145,7 @@ domain_suffix_set:
 - mobileporngames.com
 - mobilepornmovies.com
 - mobilevrxxx.com
+- mobilism.org
 - mobmyanmar.com
 - mobypicture.com
 - mocha600.com
@@ -22605,6 +22624,7 @@ domain_suffix_set:
 - my9nj.com
 - myaccountglobalcash.com
 - myactimes.com
+- myadx.net
 - myamateurgirls.net
 - myamateurtv.com
 - myappleid.com
@@ -23061,6 +23081,7 @@ domain_suffix_set:
 - nejm.org
 - nekoslovakia.net
 - nekoxxx.com
+- nelreports.net
 - nenastran.com
 - nencao91.com
 - nenitas.club
@@ -25862,6 +25883,7 @@ domain_suffix_set:
 - qviut.com
 - qw56.cc
 - qwant.com
+- qwapi.com
 - qwe328.com
 - qwen.com
 - qxbbs.org
@@ -26576,6 +26598,8 @@ domain_suffix_set:
 - sambaporno.com
 - sambhota.org
 - samsung.com
+- samsungadhub.com
+- samsungads.com
 - samsungapps.com
 - samsungcloud.com
 - samsungconsent.com
@@ -26922,6 +26946,7 @@ domain_suffix_set:
 - services-apple.net
 - services-exchange.com
 - serviceshp.com
+- serving-sys.com
 - serviporno.com
 - sesawe.net
 - sese-333.com
@@ -27689,6 +27714,7 @@ domain_suffix_set:
 - snail.com
 - snap-dev.net
 - snap.com
+- snapads.com
 - snapchat.com
 - snapdragonbooth.com
 - snapex.com
@@ -27719,6 +27745,7 @@ domain_suffix_set:
 - socailcam.com
 - socalbmw.com
 - soccermatchpass.com
+- socdm.com
 - social.com
 - socialblade.com
 - socialcam.com
@@ -29656,6 +29683,7 @@ domain_suffix_set:
 - tubeislam.com
 - tubelombia.net
 - tubemature.tv
+- tubemogul.com
 - tubemovies4k.com
 - tubeorigin.com
 - tubepatrol.org
@@ -31085,6 +31113,8 @@ domain_suffix_set:
 - webtoons.com
 - webtoonscorp.com
 - webtype.com
+- webvisor.com
+- webvisor.org
 - webwarper.net
 - webworkerdaily.com
 - wechatlawsuit.com
@@ -32907,6 +32937,7 @@ domain_suffix_set:
 - yabox9.com
 - yaddal.tv
 - yadori.club
+- yads.tech
 - yaeby.info
 - yaeby.pro
 - yageys.com
@@ -32953,8 +32984,10 @@ domain_suffix_set:
 - yandexcom.net
 - yandexdataschool.com
 - yandexgo.com
+- yandexmetrica.com
 - yandexwebcache.net
 - yanghengjun.com
+- yango-ads.com
 - yango-b2b.com
 - yango-team.com
 - yango-tech.com
@@ -34227,7 +34260,6 @@ domain_suffix_set:
 - clb.org.hk
 - cldr.unicode.org
 - clickserve.cc-dt.com
-- clickserver.googleads.com
 - clm2.clmapp2.xyz
 - clm5.clmapp2.xyz
 - clock.isc.org
@@ -34240,9 +34272,7 @@ domain_suffix_set:
 - cn.shafaqna.com
 - cn.streetvoice.com
 - cn1.iuiu.com
-- cnappinstall.googleadapis.com
 - cnnews.chosun.com
-- content.googleadapis.com
 - cosca.myqcloud.com
 - cosger.myqcloud.com
 - coshk.myqcloud.com
