@@ -1,0 +1,5 @@
+# Porn 自定义补充规则：追加在 Bett category-porn 筛选结果之后，完全相同的规则只保留第一次出现。
+# 允许类型：DOMAIN / DOMAIN-SUFFIX（规范小写域名，不能包含 excluded_domains 中的站点）。
+
+DOMAIN,play.dl.dlsite.com
+DOMAIN-SUFFIX,kiko-play-niptan.one

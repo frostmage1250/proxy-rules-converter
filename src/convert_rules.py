@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCES = ROOT / "config" / "sources.json"
 MCDN_BLOCK_LIST = ROOT / "config" / "mcdn-block.list"
 PRON_SITES = ROOT / "config" / "pron-sites.json"
+PORN_SUPPLEMENT = ROOT / "config" / "porn-supplement.list"
 CLAUDE_SUPPLEMENT = ROOT / "config" / "claude-supplement.list"
 APNS_LIST = ROOT / "config" / "apns.list"
 DEFAULT_BUILD_DIR = ROOT / "build" / "mihomo"
@@ -288,6 +289,22 @@ def select_pron_rules(
     return selected
 
 
+def parse_porn_supplement(
+    text: str, source: str, excluded_domains: Sequence[str] = ()
+) -> list[DomainRule]:
+    """Parse local DOMAIN / DOMAIN-SUFFIX supplement rules appended to porn."""
+    rules: list[DomainRule] = []
+    for line in rule_lines(text, source):
+        kind, separator, value = line.partition(",")
+        if not separator or not value or kind not in {"DOMAIN", "DOMAIN-SUFFIX"}:
+            raise ConversionError(f"Unsupported porn supplement rule in {source}: {line}")
+        domain = validate_canonical_domain(value, source, line)
+        if any(domain == root or domain.endswith("." + root) for root in excluded_domains):
+            raise ConversionError(f"Excluded E-Hentai domain entered porn supplement: {domain}")
+        rules.append(DomainRule("exact" if kind == "DOMAIN" else "suffix", domain))
+    return rules
+
+
 def normalize_domain(value: str) -> str:
     """Return a canonical spelling for validation; callers must not rewrite to it."""
 
@@ -504,7 +521,13 @@ def build(
     porn_upstream_rules, porn_regex_excluded = parse_porn_source(porn_text, porn_url)
     porn_selection = json.loads(PRON_SITES.read_text(encoding="utf-8"))
     porn_selected_rules = select_pron_rules(porn_upstream_rules, porn_selection)
-    porn_rules = list(dict.fromkeys(porn_selected_rules))
+    porn_supplement_text = PORN_SUPPLEMENT.read_text(encoding="utf-8")
+    porn_supplement_rules = parse_porn_supplement(
+        porn_supplement_text,
+        str(PORN_SUPPLEMENT),
+        porn_selection.get("excluded_domains", []),
+    )
+    porn_rules = list(dict.fromkeys([*porn_selected_rules, *porn_supplement_rules]))
     intermediates["porn.list"] = render_rules(porn_rules, "mihomo")
     outputs["dist/classical/porn.list"] = render_classical_rules(porn_rules)
 
@@ -566,6 +589,7 @@ def build(
     outputs["dist/classical/proxy-gfw.list"] = render_classical_rules(proxy_gfw_rules)
 
     supplement_source = CLAUDE_SUPPLEMENT.relative_to(ROOT).as_posix()
+    porn_supplement_source = PORN_SUPPLEMENT.relative_to(ROOT).as_posix()
     summary = {
         "schema_version": 17,
         "conversion_policy": {
@@ -580,12 +604,15 @@ def build(
             "policy_group": "pron",
             "upstream_source": porn_url,
             "selection_source": PRON_SITES.relative_to(ROOT).as_posix(),
-            "source_scope": "category-porn only; no external domains",
+            "supplement_source": porn_supplement_source,
+            "supplement_sha256": sha256_text(porn_supplement_text),
+            "source_scope": "category-porn selection + local supplement",
             "selected_sites": [site["name"] for site in porn_selection["sites"]],
             "upstream_domain_entries": len(porn_upstream_rules),
             "selected_domain_entries": len(porn_selected_rules),
+            "supplement_entries": len(porn_supplement_rules),
             "regex_entries_excluded": porn_regex_excluded,
-            "duplicates_removed": len(porn_selected_rules) - len(porn_rules),
+            "duplicates_removed": len(porn_selected_rules) + len(porn_supplement_rules) - len(porn_rules),
             "entries": len(porn_rules),
             "outputs": ["dist/mihomo/porn.mrs", "dist/classical/porn.list"],
         },
@@ -652,8 +679,8 @@ def build(
         "## pron",
         "",
         f"- category-porn domain rules: {len(porn_upstream_rules)}; regex rules excluded: {porn_regex_excluded}.",
-        f"- Selected websites: {len(porn_selection['sites'])}; selected domain rules: {len(porn_selected_rules)}.",
-        "- Source scope: category-porn only; E-Hentai and ExHentai excluded.",
+        f"- Selected websites: {len(porn_selection['sites'])}; selected domain rules: {len(porn_selected_rules)}; supplement rules ({porn_supplement_source}): {len(porn_supplement_rules)}.",
+        "- Source scope: category-porn selection + local supplement; E-Hentai and ExHentai excluded.",
         f"- Output rules: {len(porn_rules)} (dist/mihomo/porn.mrs, dist/classical/porn.list).",
         "",
         "## MCDN block",

@@ -16,6 +16,7 @@ from convert_rules import (  # noqa: E402
     APNS_LIST,
     CLAUDE_PROCESS_RULE,
     CLAUDE_SUPPLEMENT,
+    PORN_SUPPLEMENT,
     PRON_SITES,
     ConversionError,
     DomainRule,
@@ -30,6 +31,7 @@ from convert_rules import (  # noqa: E402
     parse_ipcidr_text,
     parse_mcdn_adguard,
     parse_porn_source,
+    parse_porn_supplement,
     parse_proxy_gfw_source,
     render_classical_rules,
     render_classical_text,
@@ -97,6 +99,29 @@ class ConverterTests(unittest.TestCase):
         for source in ["DOMAIN-KEYWORD,example\n", "DOMAIN-REGEX,example.*\n", "DOMAIN-SUFFIX,Example.COM\n"]:
             with self.subTest(source=source), self.assertRaises(ConversionError):
                 parse_porn_source(source, "test")
+
+    def test_porn_supplement_parses_and_validates(self) -> None:
+        rules = parse_porn_supplement(
+            "# comment\nDOMAIN,play.dl.dlsite.com\nDOMAIN-SUFFIX,kiko-play-niptan.one\n",
+            "test",
+            ["e-hentai.org", "exhentai.org"],
+        )
+        self.assertEqual(
+            rules,
+            [
+                DomainRule("exact", "play.dl.dlsite.com"),
+                DomainRule("suffix", "kiko-play-niptan.one"),
+            ],
+        )
+        for bad in (
+            "DOMAIN-KEYWORD,dlsite\n",
+            "DOMAIN,Example.COM\n",
+            "DOMAIN-SUFFIX,e-hentai.org\n",
+            "DOMAIN,sub.exhentai.org\n",
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ConversionError):
+                parse_porn_supplement(bad, "test", ["e-hentai.org", "exhentai.org"])
+        self.assertTrue(PORN_SUPPLEMENT.exists())
 
     def test_proxy_gfw_keeps_domains_and_excludes_keywords_and_ipcidrs(self) -> None:
         rules, excluded_keywords, excluded_ipcidrs = parse_proxy_gfw_source(
@@ -383,10 +408,15 @@ class ConverterTests(unittest.TestCase):
 
         porn = outputs["dist/classical/porn.list"].splitlines()
         self.assertNotIn("DOMAIN-SUFFIX,not-selected.example", porn)
-        self.assertEqual(
-            [line.replace("DOMAIN-SUFFIX,", "+.", 1) for line in porn],
-            intermediates["porn.list"].splitlines(),
-        )
+        self.assertIn("DOMAIN,play.dl.dlsite.com", porn)
+        self.assertIn("DOMAIN-SUFFIX,kiko-play-niptan.one", porn)
+        expected_mihomo_porn = [
+            line.replace("DOMAIN-SUFFIX,", "+.", 1)
+            if line.startswith("DOMAIN-SUFFIX,")
+            else line.replace("DOMAIN,", "", 1)
+            for line in porn
+        ]
+        self.assertEqual(expected_mihomo_porn, intermediates["porn.list"].splitlines())
 
         mcdn = outputs["dist/classical/mcdn-block.list"].splitlines()
         self.assertEqual(mcdn[0], "DOMAIN-SUFFIX,mcdn.bilivideo.com")

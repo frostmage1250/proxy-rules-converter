@@ -34,7 +34,7 @@ reports/            # summary.json、update-report.md
 - **apns**：维护在 `config/apns.list`（仅保留 APNs 专用域名 `push.apple.com`、`push-apple.com.akadns.net`、`courier-push-apple.com.akadns.net` 与 Apple 官方文档公布的 APNs IPv4/IPv6 子网），分别编译为 `dist/mihomo/apns.mrs`（domain）和 `dist/mihomo/apns-ip.mrs`（ipcidr），完整 classical 文本输出到 `dist/classical/apns.list` 供 `egern` 分支使用。
 - **claude**：Bett `geosite/anthropic` 在前，追加 `config/claude-supplement.list`（可直接编辑，只允许 DOMAIN / DOMAIN-SUFFIX / DOMAIN-KEYWORD / IP-CIDR / IP-CIDR6 / IP-ASN），完全相同的行只保留第一次出现，最后固定追加 `PROCESS-NAME,claude.exe`。
 - **mcdn-block**：`config/mcdn-block.list` 的四个后缀在前，合并 AdGuard-AntiPCDN-Rules（跳过 `sources.json` 中排除的通配规则），只去除完全相同的规则。
-- **porn**：按 `config/pron-sites.json` 从 Bett `category-porn` 中筛选站点域名；排除所有正则规则和 E-Hentai / ExHentai。
+- **porn**：按 `config/pron-sites.json` 从 Bett `category-porn` 中筛选站点域名，并追加 `config/porn-supplement.list` 中的自定义补充规则（只允许 `DOMAIN` / `DOMAIN-SUFFIX`）；排除所有正则规则和 E-Hentai / ExHentai。
 - **geolocation-cn**：每次拉取最新 V2Fly domain-list-community，用官方生成器展开 `geolocation-cn` 并排除 `@ads`，再由 MetaCubeX/meta-rules-converter 编译为 `.mrs`；随后用 Mihomo 解码并转换为 `dist/classical/geolocation-cn.list`。
 - **proxy-gfw**：拉取 Repcz/Tool（`X` 分支 `mihomo/Rules/ProxyGFW.list`），仅保留规范的 `DOMAIN` / `DOMAIN-SUFFIX` 规则并剔除 `DOMAIN-KEYWORD` 与 `IP-CIDR` / `IP-CIDR6`，分别输出为 `dist/mihomo/proxy-gfw.mrs`（domain）和 `dist/classical/proxy-gfw.list` 供 `egern` 分支使用。
 
