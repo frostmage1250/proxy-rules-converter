@@ -42,6 +42,13 @@ domain_suffix_set:
 - researchkit.com.cn
 - swiftui.cn
 - swiftui.com.cn
+- beats1.cn
+- beats1.com.cn
+- beats2.com.cn
+- beats4.cn
+- beatsbydre.com
+- beatsbydre.com.cn
+- beatsep.cn
 - apple-icloud.cn
 - appleicloud.cn
 - icloud-apple.cn
@@ -54,13 +61,6 @@ domain_suffix_set:
 - itunesapple.cn
 - itunesradio.cn
 - itunesradio.com.cn
-- beats1.cn
-- beats1.com.cn
-- beats2.com.cn
-- beats4.cn
-- beatsbydre.com
-- beatsbydre.com.cn
-- beatsep.cn
 domain_set:
 - amp-api-edge.apps.apple.com
 - amp-api-search-edge.apps.apple.com
@@ -237,6 +237,8 @@ domain_set:
 - cdn-cn2.apple-mapkit.com
 - cdn-cn3.apple-mapkit.com
 - cdn-cn4.apple-mapkit.com
+- amp-api.podcasts.apple.com
+- podcasts.apple.com
 - amp-api-edge.media.apple.com
 - amp-api-edge.music.apple.com
 - amp-api.music.apple.com
@@ -302,5 +304,3 @@ domain_set:
 - itunes.apple.com
 - itunesconnect.apple.com
 - osxapps.itunes.g.aaplimg.com
-- amp-api.podcasts.apple.com
-- podcasts.apple.com
