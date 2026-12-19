@@ -6,9 +6,9 @@
 ## pron
 
 - category-porn domain rules: 6521; regex rules excluded: 140.
-- Selected websites: 26; selected domain rules: 76.
-- Source scope: category-porn only; E-Hentai and ExHentai excluded.
-- Output rules: 76 (dist/mihomo/porn.mrs, dist/classical/porn.list).
+- Selected websites: 26; selected domain rules: 76; supplement rules (config/porn-supplement.list): 2.
+- Source scope: category-porn selection + local supplement; E-Hentai and ExHentai excluded.
+- Output rules: 78 (dist/mihomo/porn.mrs, dist/classical/porn.list).
 
 ## MCDN block
 
