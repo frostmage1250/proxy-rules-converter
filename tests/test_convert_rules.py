@@ -168,14 +168,17 @@ class ConverterTests(unittest.TestCase):
         ])
 
     def test_mcdn_skips_only_user_excluded_wildcard(self) -> None:
-        excluded = "||*pcdn*.biliapi.net^$important"
+        excluded = [
+            "||*pcdn*.biliapi.net^$important",
+            "||*pcdn*.youku.com^$important",
+        ]
         rules = parse_mcdn_adguard(
-            excluded + "\n||pcdn.yximgs.com^$important\n",
-            "adguard", [excluded],
+            "\n".join(excluded) + "\n||pcdn.yximgs.com^$important\n",
+            "adguard", excluded,
         )
         self.assertEqual(rules, [DomainRule("suffix", "pcdn.yximgs.com")])
         with self.assertRaises(ConversionError):
-            parse_mcdn_adguard("||*other*.biliapi.net^$important\n", "adguard", [excluded])
+            parse_mcdn_adguard("||*other*.biliapi.net^$important\n", "adguard", excluded)
 
     def test_mcdn_adguard_rejects_unsupported_filters(self) -> None:
         for source in (

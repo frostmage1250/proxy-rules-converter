@@ -6,7 +6,8 @@
   "mcdn_block": {
     "url": "https://raw.githubusercontent.com/xianhongtao/AdGuard-AntiPCDN-Rules/refs/heads/main/adguard.txt",
     "excluded_rules": [
-      "||*pcdn*.biliapi.net^$important"
+      "||*pcdn*.biliapi.net^$important",
+      "||*pcdn*.youku.com^$important"
     ]
   },
   "porn": {

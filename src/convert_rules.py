@@ -687,7 +687,7 @@ def build(
         "",
         f"- Local rules: {len(mcdn_rules)}; accepted AdGuard rules: {len(mcdn_adguard_rules)}.",
         f"- Identical duplicates removed: {len(mcdn_rules) + len(mcdn_adguard_rules) - len(mcdn_merged_rules)}.",
-        "- The user-excluded *pcdn*.biliapi.net wildcard is omitted.",
+        f"- User-excluded rules omitted ({len(mcdn_config['excluded_rules'])}): {', '.join(mcdn_config['excluded_rules'])}.",
         f"- Output rules: {len(mcdn_merged_rules)} (dist/mihomo/mcdn-block.mrs, dist/classical/mcdn-block.list).",
         "",
         "## Claude",
