@@ -42,9 +42,10 @@
   "mcdn_block": {
     "canonical_source": "config/mcdn-block.list",
     "duplicates_removed": 2,
-    "entries": 35,
+    "entries": 42,
     "excluded_rules": [
-      "||*pcdn*.biliapi.net^$important"
+      "||*pcdn*.biliapi.net^$important",
+      "||*pcdn*.youku.com^$important"
     ],
     "local_entries": 4,
     "name": "mcdn屏蔽",
@@ -53,7 +54,7 @@
       "dist/classical/mcdn-block.list"
     ],
     "source_sha256": "cddecdbcac22e7b00667ca215bdb11f393557b7942245032e49993d967a7e830",
-    "upstream_entries": 33,
+    "upstream_entries": 40,
     "upstream_source": "https://raw.githubusercontent.com/xianhongtao/AdGuard-AntiPCDN-Rules/refs/heads/main/adguard.txt"
   },
   "porn": {
@@ -123,12 +124,12 @@
     },
     "bett/geosite/category-porn": {
       "bytes": 191216,
-      "sha256": "a6a8242c08833ce85c3ff35ddd29d27f18688e2610dcac119e83755e55627126",
+      "sha256": "c7e09a76a342c54b19c4026b411fbd01fb75f807f66a51c5c180adbdb4bd1fe7",
       "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list"
     },
     "mcdn/adguard": {
-      "bytes": 1159,
-      "sha256": "33ced7c2daf1e4ced2e605f76d5f3b9d93cac698d601584cc7232a47b3128c4b",
+      "bytes": 1425,
+      "sha256": "62d0b3329582448d729363f3b0a1bf669995da44bdc7351edbf94d50b539db06",
       "url": "https://raw.githubusercontent.com/xianhongtao/AdGuard-AntiPCDN-Rules/refs/heads/main/adguard.txt"
     },
     "repcz/proxy-gfw": {

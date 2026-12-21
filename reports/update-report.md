@@ -12,10 +12,10 @@
 
 ## MCDN block
 
-- Local rules: 4; accepted AdGuard rules: 33.
+- Local rules: 4; accepted AdGuard rules: 40.
 - Identical duplicates removed: 2.
-- The user-excluded *pcdn*.biliapi.net wildcard is omitted.
-- Output rules: 35 (dist/mihomo/mcdn-block.mrs, dist/classical/mcdn-block.list).
+- User-excluded rules omitted (2): ||*pcdn*.biliapi.net^$important, ||*pcdn*.youku.com^$important.
+- Output rules: 42 (dist/mihomo/mcdn-block.mrs, dist/classical/mcdn-block.list).
 
 ## Claude
 
