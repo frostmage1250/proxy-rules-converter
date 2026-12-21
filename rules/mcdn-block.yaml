@@ -3,6 +3,8 @@ domain_suffix_set:
 - mcdn.bilivideo.cn
 - edge.mountaintoys.cn
 - h2.smtcdns.net
+- szbdyd.com
+- mountaintoys.cn
 - dyp2p-ali.douyucdn.cn
 - dyp2p-hw.douyucdn.cn
 - p2p-ali.douyucdn.cn
@@ -21,10 +23,14 @@ domain_suffix_set:
 - p2ptun.qq.com
 - p2pupdate.gamedl.qq.com
 - p2pupgrade.gamedl.qq.com
+- tp2p.kg.qq.com
 - pcdn.yximgs.com
 - stun.hitv.com
-- szbdyd.com
-- mountaintoys.cn
+- tpa-hcdn.iqiyi.com
+- hcdn.qiyi.com
+- pcdn.xmcdn.com
+- xinqiucc.com
+- 163jiasu.com
 - bsccdn.net
 - ietheivaicai.com
 - kuiniuca.com
@@ -34,3 +40,4 @@ domain_suffix_set:
 - saxysec.com
 - uhabo.com
 - xycdn.com
+- jomodns.cn
