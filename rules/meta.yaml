@@ -2,8 +2,10 @@ domain_set:
 - fbcdn-a.akamaihd.net
 - developers.facebook.com
 domain_suffix_set:
-- faycbok.com
-- facebookawards.com
+- faseboox.com
+- facebookadvertisingsecrets.com
+- threads.com
+- threads.net
 - wa.me
 - whatsapp-plus.info
 - whatsapp-plus.me
@@ -110,9 +112,9 @@ domain_suffix_set:
 - facebook.ca
 - facebook.cc
 - facebook.com
-- facebook.design
-- facebook.hu
 - atmeta.com
+- facebook.hu
+- facebook.in
 - facebook.net
 - facebook.nl
 - facebook.org
@@ -126,9 +128,9 @@ domain_suffix_set:
 - facebook30.net
 - facebook30.org
 - facebook4business.com
-- facebookadvertisingsecrets.com
+- favebook.com
 - facebookatschool.com
-- fb.careers
+- facebookawards.com
 - facebookblueprint.net
 - facebookbrand.com
 - facebookbrand.net
@@ -276,11 +278,11 @@ domain_suffix_set:
 - faicbooc.com
 - fasebokk.com
 - fasebook.com
-- faseboox.com
-- favebook.com
-- facebook.in
+- facebook.design
 - meta.com
-- hackerfacebook.com
+- gfacecbook.com
+- fb.careers
+- fb.com
 - fb.gg
 - fb.me
 - fb.watch
@@ -358,9 +360,9 @@ domain_suffix_set:
 - futureofbusinesssurvey.org
 - gacebook.com
 - gameroom.com
-- gfacecbook.com
+- faycbok.com
 - groups.com
-- fb.com
+- hackerfacebook.com
 - hackfacebook.com
 - hackfacebookid.com
 - hifacebook.info
@@ -536,7 +538,7 @@ domain_suffix_set:
 - binoculus.com
 - buyoculus.com
 - ocul.us
-- threads.net
+- powersunitedvr.com
 - oculus-china.com
 - oculus.com
 - oculus2014.com
@@ -550,8 +552,6 @@ domain_suffix_set:
 - oculusforbusiness.com
 - oculusrift.com
 - oculusvr.com
-- powersunitedvr.com
-- threads.com
 - analytics.facebook.com
 - facebookads.com
 - pixel.facebook.com
