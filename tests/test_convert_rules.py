@@ -428,9 +428,8 @@ class ConverterTests(unittest.TestCase):
 
     def test_workflow_built_outputs_are_externally_managed(self) -> None:
         for path in (
-            ROOT / "dist" / "mihomo" / "geolocation-cn.mrs",
             ROOT / "dist" / "mihomo" / "porn.mrs",
-            ROOT / "dist" / "classical" / "geolocation-cn.list",
+            ROOT / "dist" / "mihomo" / "proxy-gfw.mrs",
         ):
             with self.subTest(path=path):
                 self.assertTrue(is_externally_managed_output(path))

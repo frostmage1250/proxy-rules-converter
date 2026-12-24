@@ -32,8 +32,6 @@ USER_AGENT = (
     "(+https://github.com/frostmage1250/proxy-rules-converter)"
 )
 DOMAIN_LABEL_RE = re.compile(r"^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$", re.I)
-# Written by later workflow steps, so convert_rules.py must never treat them as stale.
-EXTERNALLY_MANAGED_OUTPUTS = frozenset({"dist/classical/geolocation-cn.list"})
 MANAGED_OUTPUT_ROOTS = (ROOT / "dist", ROOT / "reports")
 
 
@@ -464,10 +462,7 @@ def atomic_write(path: Path, content: str) -> None:
 
 
 def is_externally_managed_output(path: Path) -> bool:
-    relative = path.relative_to(ROOT).as_posix()
-    return (
-        path.parent == ROOT / "dist" / "mihomo" and path.suffix == ".mrs"
-    ) or relative in EXTERNALLY_MANAGED_OUTPUTS
+    return path.parent == ROOT / "dist" / "mihomo" and path.suffix == ".mrs"
 
 
 def managed_files() -> set[str]:
@@ -591,7 +586,7 @@ def build(
     supplement_source = CLAUDE_SUPPLEMENT.relative_to(ROOT).as_posix()
     porn_supplement_source = PORN_SUPPLEMENT.relative_to(ROOT).as_posix()
     summary = {
-        "schema_version": 17,
+        "schema_version": 18,
         "conversion_policy": {
             "syntax_only": True,
             "source_order_preserved": True,
@@ -651,10 +646,6 @@ def build(
                 "dist/mihomo/apns-ip.mrs",
                 "dist/classical/apns.list",
             ],
-        },
-        "geolocation_cn": {
-            "outputs": ["dist/mihomo/geolocation-cn.mrs", "dist/classical/geolocation-cn.list"],
-            "built_by": "workflow (V2Fly + MetaCubeX meta-rules-converter, decoded by Mihomo)",
         },
         "proxy_gfw": {
             "upstream_source": proxy_gfw_url,

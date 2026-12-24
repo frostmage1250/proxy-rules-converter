@@ -37,11 +37,6 @@ jobs:
       - name: Install builder dependency
         run: python -m pip install --requirement requirements.txt
 
-      - name: Set up Go for official rule generators
-        uses: actions/setup-go@v6
-        with:
-          go-version: stable
-
       - name: Install latest stable official Mihomo converter
         shell: bash
         env:
@@ -88,53 +83,6 @@ jobs:
             --output "${RUNNER_TEMP}/proxy-gfw.list"
           python src/convert_rules.py --mcdn-source "${RUNNER_TEMP}/mcdn-adguard.txt" --porn-source "${RUNNER_TEMP}/category-porn.list" --proxy-gfw-source "${RUNNER_TEMP}/proxy-gfw.list"
           python src/convert_mrs.py
-
-      - name: Build V2Fly geolocation-cn and compile MRS
-        shell: bash
-        run: |
-          set -euo pipefail
-          v2fly_root="${RUNNER_TEMP}/domain-list-community"
-          v2fly_output="${RUNNER_TEMP}/v2fly-output"
-          converter_root="${RUNNER_TEMP}/meta-rules-converter"
-          meta_output="${RUNNER_TEMP}/meta-output"
-
-          git clone --depth 1 \
-            https://github.com/v2fly/domain-list-community.git \
-            "${v2fly_root}"
-          cp config/v2fly/geolocation-cn-clean \
-            "${v2fly_root}/data/geolocation-cn-clean"
-          mkdir -p "${v2fly_output}"
-          (
-            cd "${v2fly_root}"
-            go run . \
-              --datprofile="${GITHUB_WORKSPACE}/config/v2fly/dat-profile.json" \
-              --outputdir="${v2fly_output}"
-          )
-
-          git clone --depth 1 \
-            https://github.com/MetaCubeX/meta-rules-converter.git \
-            "${converter_root}"
-          (
-            cd "${converter_root}"
-            go build -trimpath -o "${RUNNER_TEMP}/meta-rules-converter-bin" .
-          )
-          "${RUNNER_TEMP}/meta-rules-converter-bin" geosite \
-            -f "${v2fly_output}/geolocation-cn.dat" \
-            -o "${meta_output}"
-
-          install -m 0644 "${meta_output}/geolocation-cn-clean.mrs" \
-            dist/mihomo/geolocation-cn.mrs
-
-      - name: Decode geolocation-cn MRS to classical text
-        shell: bash
-        run: |
-          set -euo pipefail
-          mihomo convert-ruleset domain mrs \
-            dist/mihomo/geolocation-cn.mrs \
-            "${RUNNER_TEMP}/geolocation-cn.txt"
-          python src/domain_to_classical.py \
-            "${RUNNER_TEMP}/geolocation-cn.txt" \
-            dist/classical/geolocation-cn.list
 
       - name: Commit changed generated files
         shell: bash

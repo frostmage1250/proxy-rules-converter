@@ -1,2 +1,0 @@
-# Expand the official V2Fly category and exclude only entries tagged @ads.
-include:geolocation-cn @-ads

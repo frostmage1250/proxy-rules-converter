@@ -22,7 +22,6 @@ from typing import Sequence
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE_DIR = ROOT / "build" / "mihomo"
 DEFAULT_OUTPUT_DIR = ROOT / "dist" / "mihomo"
-EXTERNALLY_COMPILED_MRS = frozenset({"geolocation-cn.mrs"})
 
 
 class MrsConversionError(RuntimeError):
@@ -122,7 +121,7 @@ def convert_all(
         stale = sorted(
             path.name
             for path in output_dir.glob("*.mrs")
-            if path not in expected and path.name not in EXTERNALLY_COMPILED_MRS
+            if path not in expected
         )
         for rule_set in rule_sets:
             candidate = temp_dir / rule_set.destination.name

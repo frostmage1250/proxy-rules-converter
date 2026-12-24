@@ -68,7 +68,7 @@ class MrsConverterTests(unittest.TestCase):
             with self.assertRaises(MrsConversionError):
                 discover_rule_sets(source_dir, output_dir)
 
-    def test_compiles_into_output_dir_and_keeps_geolocation(self) -> None:
+    def test_compiles_into_output_dir_and_removes_stale(self) -> None:
         mihomo = find_mihomo()
         if not mihomo:
             self.skipTest("Mihomo executable not available")
@@ -78,7 +78,6 @@ class MrsConverterTests(unittest.TestCase):
             source_dir.mkdir()
             output_dir.mkdir()
             (source_dir / "a.list").write_text("+.a.example\nb.example\n", encoding="utf-8")
-            (output_dir / "geolocation-cn.mrs").write_bytes(b"external")
             (output_dir / "stale.mrs").write_bytes(b"stale")
 
             changed, stale = convert_all(Path(mihomo), source_dir, output_dir, False)
@@ -87,7 +86,7 @@ class MrsConverterTests(unittest.TestCase):
             self.assertEqual(stale, ["stale.mrs"])
             self.assertEqual(
                 sorted(path.name for path in output_dir.iterdir()),
-                ["a.mrs", "geolocation-cn.mrs"],
+                ["a.mrs"],
             )
 
 
