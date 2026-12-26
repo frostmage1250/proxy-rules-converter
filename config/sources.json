@@ -8,6 +8,14 @@
     "excluded_rules": [
       "||*pcdn*.biliapi.net^$important",
       "||*pcdn*.youku.com^$important"
+    ],
+    "bilibili_excluded_domains": [
+      "mcdn.bilivideo.com",
+      "mcdn.bilivideo.cn",
+      "edge.mountaintoys.cn",
+      "h2.smtcdns.net",
+      "szbdyd.com",
+      "mountaintoys.cn"
     ]
   },
   "porn": {

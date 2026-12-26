@@ -214,6 +214,28 @@ def merge_mcdn_rules(
     return list(dict.fromkeys([*local_rules, *upstream_rules]))
 
 
+def exclude_mcdn_domains(
+    rules: Sequence[DomainRule], excluded_domains: Sequence[str], source: str
+) -> list[DomainRule]:
+    """Filter out reviewed domains (and their subdomains) while preserving order."""
+
+    canonical_excluded = [
+        validate_canonical_domain(domain, source, domain)
+        for domain in excluded_domains
+    ]
+    filtered = [
+        rule
+        for rule in rules
+        if not any(
+            rule.value == domain or rule.value.endswith(f".{domain}")
+            for domain in canonical_excluded
+        )
+    ]
+    if not filtered:
+        raise ConversionError(f"Filtered MCDN rule set would be empty: {source}")
+    return filtered
+
+
 def parse_porn_source(text: str, source: str) -> tuple[list[DomainRule], int]:
     """Keep category-porn domain rules and explicitly exclude every regex."""
     rules: list[DomainRule] = []
@@ -613,6 +635,17 @@ def build(
     intermediates["mcdn-block.list"] = render_rules(mcdn_merged_rules, "mihomo")
     outputs["dist/classical/mcdn-block.list"] = render_classical_rules(mcdn_merged_rules)
 
+    mcdn_bili_excluded = mcdn_config["bilibili_excluded_domains"]
+    mcdn_no_bili_rules = exclude_mcdn_domains(
+        mcdn_merged_rules, mcdn_bili_excluded, str(sources_path)
+    )
+    intermediates["mcdn-block-no-bili.list"] = render_rules(
+        mcdn_no_bili_rules, "mihomo"
+    )
+    outputs["dist/classical/mcdn-block-no-bili.list"] = render_classical_rules(
+        mcdn_no_bili_rules
+    )
+
     anthropic_url = join_url(bett["geosite_base"], bett["anthropic"])
     anthropic_text = download("bett/geosite/anthropic", anthropic_url)
     anthropic_rules = parse_domain_text(anthropic_text, anthropic_url)
@@ -687,6 +720,16 @@ def build(
             "entries": len(mcdn_merged_rules),
             "outputs": ["dist/mihomo/mcdn-block.mrs", "dist/classical/mcdn-block.list"],
         },
+        "mcdn_block_no_bili": {
+            "name": "mcdn屏蔽（不含B站）",
+            "excluded_domains": mcdn_bili_excluded,
+            "removed_entries": len(mcdn_merged_rules) - len(mcdn_no_bili_rules),
+            "entries": len(mcdn_no_bili_rules),
+            "outputs": [
+                "dist/mihomo/mcdn-block-no-bili.mrs",
+                "dist/classical/mcdn-block-no-bili.list",
+            ],
+        },
         "claude": {
             "bett_source": anthropic_url,
             "supplement_source": supplement_source,
@@ -744,6 +787,8 @@ def build(
         f"- Identical duplicates removed: {len(mcdn_rules) + len(mcdn_adguard_rules) - len(mcdn_merged_rules)}.",
         f"- User-excluded rules omitted ({len(mcdn_config['excluded_rules'])}): {', '.join(mcdn_config['excluded_rules'])}.",
         f"- Output rules: {len(mcdn_merged_rules)} (dist/mihomo/mcdn-block.mrs, dist/classical/mcdn-block.list).",
+        f"- No-Bilibili variant excluded domains ({len(mcdn_bili_excluded)}): {', '.join(mcdn_bili_excluded)}; removed entries: {len(mcdn_merged_rules) - len(mcdn_no_bili_rules)}.",
+        f"- No-Bilibili output rules: {len(mcdn_no_bili_rules)} (dist/mihomo/mcdn-block-no-bili.mrs, dist/classical/mcdn-block-no-bili.list).",
         "",
         "## Claude",
         "",

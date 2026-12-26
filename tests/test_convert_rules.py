@@ -26,6 +26,7 @@ from convert_rules import (  # noqa: E402
     build,
     build_claude_rules,
     duplicate_counts,
+    exclude_mcdn_domains,
     is_externally_managed_output,
     merge_mcdn_rules,
     parse_apns_rules,
@@ -191,6 +192,21 @@ class ConverterTests(unittest.TestCase):
             with self.subTest(source=source), self.assertRaises(ConversionError):
                 parse_mcdn_adguard(source + "\n", "adguard")
 
+    def test_exclude_mcdn_domains_filters_exact_and_subdomains(self) -> None:
+        rules = [
+            DomainRule("suffix", "mcdn.bilivideo.cn"),
+            DomainRule("suffix", "edge.mountaintoys.cn"),
+            DomainRule("suffix", "mountaintoys.cn"),
+            DomainRule("suffix", "szbdyd.com"),
+            DomainRule("suffix", "p2p.huya.com"),
+        ]
+        filtered = exclude_mcdn_domains(
+            rules, ["mcdn.bilivideo.cn", "mountaintoys.cn", "szbdyd.com"], "test"
+        )
+        self.assertEqual(filtered, [DomainRule("suffix", "p2p.huya.com")])
+        with self.assertRaises(ConversionError):
+            exclude_mcdn_domains(rules[:1], ["mcdn.bilivideo.cn"], "test")
+
     def test_noncanonical_domain_fails_instead_of_being_rewritten(self) -> None:
         for value in ("Example.com", "example.com.", " example.com"):
             with self.subTest(value=value), self.assertRaises(ConversionError):
@@ -350,7 +366,13 @@ class ConverterTests(unittest.TestCase):
             for domain in site["domains"] + site["cdn_domains"]:
                 porn_lines.append(f"DOMAIN-SUFFIX,{domain}")
         anthropic = "+.anthropic.com\nservd-anthropic-website.b-cdn.net\n"
-        adguard = "! test\n||mcdn.bilivideo.com^$important\n||pcdn.example.com^\n"
+        adguard = (
+            "! test\n"
+            "||mcdn.bilivideo.com^$important\n"
+            "||szbdyd.com^$important\n"
+            "||mountaintoys.cn^$important\n"
+            "||pcdn.example.com^\n"
+        )
         proxy_gfw = (
             "# test\n"
             "DOMAIN,gemini.google.com\n"
@@ -379,6 +401,7 @@ class ConverterTests(unittest.TestCase):
                 "dist/mihomo/claude.list",
                 "dist/classical/apns.list",
                 "dist/classical/mcdn-block.list",
+                "dist/classical/mcdn-block-no-bili.list",
                 "dist/classical/porn.list",
                 "dist/classical/proxy-gfw.list",
                 "reports/summary.json",
@@ -391,6 +414,7 @@ class ConverterTests(unittest.TestCase):
                 "apns.list",
                 "ipcidr/apns-ip.list",
                 "mcdn-block.list",
+                "mcdn-block-no-bili.list",
                 "porn.list",
                 "proxy-gfw.list",
             },
@@ -427,7 +451,10 @@ class ConverterTests(unittest.TestCase):
         mcdn = outputs["dist/classical/mcdn-block.list"].splitlines()
         self.assertEqual(mcdn[0], "DOMAIN-SUFFIX,mcdn.bilivideo.com")
         self.assertEqual(mcdn[-1], "DOMAIN-SUFFIX,pcdn.example.com")
-        self.assertEqual(len(mcdn), 5)
+        self.assertEqual(len(mcdn), 7)
+
+        mcdn_no_bili = outputs["dist/classical/mcdn-block-no-bili.list"].splitlines()
+        self.assertEqual(mcdn_no_bili, ["DOMAIN-SUFFIX,pcdn.example.com"])
 
     def test_workflow_built_outputs_are_externally_managed(self) -> None:
         for path in (
