@@ -50,6 +50,23 @@
     "upstream_entries": 40,
     "upstream_source": "https://raw.githubusercontent.com/xianhongtao/AdGuard-AntiPCDN-Rules/refs/heads/main/adguard.txt"
   },
+  "mcdn_block_no_bili": {
+    "entries": 36,
+    "excluded_domains": [
+      "mcdn.bilivideo.com",
+      "mcdn.bilivideo.cn",
+      "edge.mountaintoys.cn",
+      "h2.smtcdns.net",
+      "szbdyd.com",
+      "mountaintoys.cn"
+    ],
+    "name": "mcdn屏蔽（不含B站）",
+    "outputs": [
+      "dist/mihomo/mcdn-block-no-bili.mrs",
+      "dist/classical/mcdn-block-no-bili.list"
+    ],
+    "removed_entries": 6
+  },
   "porn": {
     "duplicates_removed": 0,
     "entries": 78,

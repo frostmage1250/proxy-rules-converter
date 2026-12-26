@@ -16,6 +16,8 @@
 - Identical duplicates removed: 2.
 - User-excluded rules omitted (2): ||*pcdn*.biliapi.net^$important, ||*pcdn*.youku.com^$important.
 - Output rules: 42 (dist/mihomo/mcdn-block.mrs, dist/classical/mcdn-block.list).
+- No-Bilibili variant excluded domains (6): mcdn.bilivideo.com, mcdn.bilivideo.cn, edge.mountaintoys.cn, h2.smtcdns.net, szbdyd.com, mountaintoys.cn; removed entries: 6.
+- No-Bilibili output rules: 36 (dist/mihomo/mcdn-block-no-bili.mrs, dist/classical/mcdn-block-no-bili.list).
 
 ## Claude
 
