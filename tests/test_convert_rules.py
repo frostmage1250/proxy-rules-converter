@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import io
 import json
 import sys
 import tempfile
 import unittest
+import urllib.error
+from email.message import Message
 from pathlib import Path
 from unittest import mock
 
@@ -447,6 +450,98 @@ class ConverterTests(unittest.TestCase):
             duplicate_counts(["a", "a", "b", "c", "c", "c"]),
             {"a": 2, "c": 3},
         )
+
+
+class FetchTextRetryTests(unittest.TestCase):
+    @staticmethod
+    def _http_error(
+        url: str, code: int, reason: str, retry_after: str | None = None
+    ) -> urllib.error.HTTPError:
+        headers = Message()
+        if retry_after is not None:
+            headers["Retry-After"] = retry_after
+        return urllib.error.HTTPError(url, code, reason, headers, io.BytesIO(b""))
+
+    @staticmethod
+    def _ok_response(body: bytes) -> mock.MagicMock:
+        response = mock.MagicMock()
+        response.status = 200
+        response.read.return_value = body
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+        return response
+
+    def test_retries_503_with_exponential_backoff(self) -> None:
+        url = "https://raw.githubusercontent.com/example/repo/main/list.txt"
+        sleeps: list[float] = []
+        side_effect = [
+            self._http_error(url, 503, "Backend.max_conn reached"),
+            self._http_error(url, 503, "Backend.max_conn reached"),
+            self._ok_response(b"+.example.com\n"),
+        ]
+        with mock.patch("urllib.request.urlopen", side_effect=side_effect):
+            text = convert_rules.fetch_text(
+                url, max_attempts=4, backoff_seconds=2.0, sleep=sleeps.append
+            )
+        self.assertEqual(text, "+.example.com\n")
+        self.assertEqual(sleeps, [2.0, 4.0])
+
+    def test_honors_numeric_retry_after_header(self) -> None:
+        url = "https://raw.githubusercontent.com/example/repo/main/list.txt"
+        sleeps: list[float] = []
+        side_effect = [
+            self._http_error(url, 429, "Too Many Requests", retry_after="5"),
+            self._ok_response(b"example.com\n"),
+        ]
+        with mock.patch("urllib.request.urlopen", side_effect=side_effect):
+            text = convert_rules.fetch_text(
+                url, max_attempts=3, backoff_seconds=2.0, sleep=sleeps.append
+            )
+        self.assertEqual(text, "example.com\n")
+        self.assertEqual(sleeps, [5.0])
+
+    def test_retries_transient_url_error(self) -> None:
+        url = "https://raw.githubusercontent.com/example/repo/main/list.txt"
+        sleeps: list[float] = []
+        side_effect = [
+            urllib.error.URLError("temporary failure"),
+            self._ok_response(b"example.com\n"),
+        ]
+        with mock.patch("urllib.request.urlopen", side_effect=side_effect):
+            text = convert_rules.fetch_text(
+                url, max_attempts=3, backoff_seconds=1.5, sleep=sleeps.append
+            )
+        self.assertEqual(text, "example.com\n")
+        self.assertEqual(sleeps, [1.5])
+
+    def test_does_not_retry_404(self) -> None:
+        url = "https://raw.githubusercontent.com/example/repo/main/missing.txt"
+        sleeps: list[float] = []
+        with mock.patch(
+            "urllib.request.urlopen",
+            side_effect=self._http_error(url, 404, "Not Found"),
+        ) as urlopen_mock:
+            with self.assertRaises(ConversionError):
+                convert_rules.fetch_text(
+                    url, max_attempts=4, backoff_seconds=2.0, sleep=sleeps.append
+                )
+        self.assertEqual(urlopen_mock.call_count, 1)
+        self.assertEqual(sleeps, [])
+
+    def test_exhausts_retries_on_persistent_503(self) -> None:
+        url = "https://raw.githubusercontent.com/example/repo/main/list.txt"
+        sleeps: list[float] = []
+        side_effect = [
+            self._http_error(url, 503, "Backend.max_conn reached")
+            for _ in range(3)
+        ]
+        with mock.patch("urllib.request.urlopen", side_effect=side_effect) as urlopen_mock:
+            with self.assertRaises(ConversionError):
+                convert_rules.fetch_text(
+                    url, max_attempts=3, backoff_seconds=2.0, sleep=sleeps.append
+                )
+        self.assertEqual(urlopen_mock.call_count, 3)
+        self.assertEqual(sleeps, [2.0, 4.0])
 
 
 if __name__ == "__main__":

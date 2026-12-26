@@ -6,17 +6,19 @@ from __future__ import annotations
 import argparse
 import collections
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
 import re
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Mapping, Sequence
+from typing import Callable, Iterable, Mapping, Sequence
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +33,10 @@ USER_AGENT = (
     "rules-converter-action/2.0 "
     "(+https://github.com/frostmage1250/proxy-rules-converter)"
 )
+RETRYABLE_HTTP_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
+DOWNLOAD_MAX_ATTEMPTS = 5
+DOWNLOAD_BACKOFF_SECONDS = 2.0
+DOWNLOAD_MAX_RETRY_AFTER_SECONDS = 60.0
 DOMAIN_LABEL_RE = re.compile(r"^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$", re.I)
 MANAGED_OUTPUT_ROOTS = (ROOT / "dist", ROOT / "reports")
 
@@ -416,16 +422,74 @@ def duplicate_counts(values: Iterable[str]) -> dict[str, int]:
     }
 
 
-def fetch_text(url: str) -> str:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+def _retry_delay_seconds(
+    attempt: int,
+    backoff_seconds: float,
+    headers: Mapping[str, str] | None = None,
+) -> float:
+    default_delay = backoff_seconds * (2 ** (attempt - 1))
+    if headers is None:
+        return default_delay
+    raw_retry_after = headers.get("Retry-After")
+    if raw_retry_after is None:
+        return default_delay
     try:
-        with urllib.request.urlopen(request, timeout=45) as response:
-            status = getattr(response, "status", 200)
-            if status != 200:
-                raise ConversionError(f"HTTP {status} while downloading {url}")
-            data = response.read()
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise ConversionError(f"Failed to download {url}: {exc}") from exc
+        parsed = float(raw_retry_after.strip())
+    except ValueError:
+        return default_delay
+    if parsed < 0:
+        return default_delay
+    return min(parsed, DOWNLOAD_MAX_RETRY_AFTER_SECONDS)
+
+
+def fetch_text(
+    url: str,
+    *,
+    max_attempts: int = DOWNLOAD_MAX_ATTEMPTS,
+    backoff_seconds: float = DOWNLOAD_BACKOFF_SECONDS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> str:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    data: bytes | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=45) as response:
+                status = getattr(response, "status", 200)
+                if status != 200:
+                    raise ConversionError(f"HTTP {status} while downloading {url}")
+                data = response.read()
+            break
+        except urllib.error.HTTPError as exc:
+            headers = exc.headers
+            code = exc.code
+            exc.close()
+            if code in RETRYABLE_HTTP_STATUSES and attempt < max_attempts:
+                delay = _retry_delay_seconds(attempt, backoff_seconds, headers)
+                print(
+                    f"Retrying {url} after HTTP {code} "
+                    f"(attempt {attempt}/{max_attempts}, waiting {delay:.1f}s)...",
+                    file=sys.stderr,
+                )
+                sleep(delay)
+                continue
+            raise ConversionError(f"Failed to download {url}: {exc}") from exc
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            http.client.HTTPException,
+            OSError,
+        ) as exc:
+            if attempt < max_attempts:
+                delay = _retry_delay_seconds(attempt, backoff_seconds)
+                print(
+                    f"Retrying {url} after {exc} "
+                    f"(attempt {attempt}/{max_attempts}, waiting {delay:.1f}s)...",
+                    file=sys.stderr,
+                )
+                sleep(delay)
+                continue
+            raise ConversionError(f"Failed to download {url}: {exc}") from exc
+    assert data is not None
     try:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:

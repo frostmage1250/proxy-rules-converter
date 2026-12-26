@@ -57,6 +57,7 @@ jobs:
           fi
           archive="${RUNNER_TEMP}/${asset}"
           curl --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 \
             "${download_url}" \
             --output "${archive}"
           echo "${digest#sha256:}  ${archive}" | sha256sum --check
@@ -73,12 +74,15 @@ jobs:
       - name: Fetch, convert, and validate rules
         run: |
           curl --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --connect-timeout 15 --max-time 60 \
             "https://raw.githubusercontent.com/xianhongtao/AdGuard-AntiPCDN-Rules/refs/heads/main/adguard.txt" \
             --output "${RUNNER_TEMP}/mcdn-adguard.txt"
           curl --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --connect-timeout 15 --max-time 60 \
             "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list" \
             --output "${RUNNER_TEMP}/category-porn.list"
           curl --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --connect-timeout 15 --max-time 60 \
             "https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/ProxyGFW.list" \
             --output "${RUNNER_TEMP}/proxy-gfw.list"
           python src/convert_rules.py --mcdn-source "${RUNNER_TEMP}/mcdn-adguard.txt" --porn-source "${RUNNER_TEMP}/category-porn.list" --proxy-gfw-source "${RUNNER_TEMP}/proxy-gfw.list"
