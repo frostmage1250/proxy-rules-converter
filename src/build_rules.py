@@ -2,10 +2,12 @@
 """Build native Egern rule sets (rules/*.yaml) from the classical lists in config/rules.json."""
 
 import argparse
+import http.client
 import ipaddress
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -29,6 +31,10 @@ FIELDS = {
 }
 IP_TYPES = {"IP-CIDR", "IP-CIDR6", "IP-ASN"}
 IGNORED_TYPES = {"PROCESS-NAME"}
+RETRYABLE_HTTP_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
+DOWNLOAD_MAX_ATTEMPTS = 5
+DOWNLOAD_BACKOFF_SECONDS = 2.0
+DOWNLOAD_MAX_RETRY_AFTER_SECONDS = 60.0
 
 
 class BuildError(RuntimeError):
@@ -132,15 +138,61 @@ def resolve_all(entry, sources):
     return [resolve(entry, sources)]
 
 
-def download(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "egern-rules-builder/2"})
+def _retry_delay_seconds(attempt, backoff_seconds, headers=None):
+    default_delay = backoff_seconds * (2 ** (attempt - 1))
+    if headers is None:
+        return default_delay
+    raw_retry_after = headers.get("Retry-After")
+    if raw_retry_after is None:
+        return default_delay
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            return response.read().decode("utf-8-sig")
-    except urllib.error.HTTPError as exc:
-        raise BuildError(f"Download failed: {url}: HTTP {exc.code} {exc.reason}") from None
-    except urllib.error.URLError as exc:
-        raise BuildError(f"Download failed: {url}: {exc.reason}") from None
+        parsed = float(raw_retry_after.strip())
+    except ValueError:
+        return default_delay
+    if parsed < 0:
+        return default_delay
+    return min(parsed, DOWNLOAD_MAX_RETRY_AFTER_SECONDS)
+
+
+def download(
+    url,
+    *,
+    max_attempts=DOWNLOAD_MAX_ATTEMPTS,
+    backoff_seconds=DOWNLOAD_BACKOFF_SECONDS,
+    sleep=time.sleep,
+):
+    request = urllib.request.Request(url, headers={"User-Agent": "egern-rules-builder/2"})
+    for attempt in range(1, max_attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read().decode("utf-8-sig")
+        except urllib.error.HTTPError as exc:
+            headers, code, reason = exc.headers, exc.code, exc.reason
+            exc.close()
+            if code in RETRYABLE_HTTP_STATUSES and attempt < max_attempts:
+                delay = _retry_delay_seconds(attempt, backoff_seconds, headers)
+                print(
+                    f"retrying {url} after HTTP {code} {reason} "
+                    f"(attempt {attempt}/{max_attempts}, waiting {delay:.1f}s)...",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                sleep(delay)
+                continue
+            raise BuildError(f"Download failed: {url}: HTTP {code} {reason}") from None
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
+            reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+            if attempt < max_attempts:
+                delay = _retry_delay_seconds(attempt, backoff_seconds)
+                print(
+                    f"retrying {url} after {reason} "
+                    f"(attempt {attempt}/{max_attempts}, waiting {delay:.1f}s)...",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                sleep(delay)
+                continue
+            raise BuildError(f"Download failed: {url}: {reason}") from None
 
 
 def dump(rules):

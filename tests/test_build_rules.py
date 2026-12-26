@@ -1,10 +1,14 @@
+import io
 import sys
 import unittest
+import urllib.error
+from email.message import Message
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from build_rules import BuildError, convert, convert_many, resolve, resolve_all  # noqa: E402
+from build_rules import BuildError, convert, convert_many, download, resolve, resolve_all  # noqa: E402
 
 
 class ConvertTest(unittest.TestCase):
@@ -140,6 +144,82 @@ class ResolveTest(unittest.TestCase):
         for bad in ({"sources": []}, {"source": "bett:a.list", "sources": ["bett:b.list"]}):
             with self.subTest(bad=bad), self.assertRaises(BuildError):
                 resolve_all(bad, self.SOURCES)
+
+
+class DownloadTest(unittest.TestCase):
+    @staticmethod
+    def _http_error(url, code, reason, retry_after=None):
+        headers = Message()
+        if retry_after is not None:
+            headers["Retry-After"] = retry_after
+        return urllib.error.HTTPError(url, code, reason, headers, io.BytesIO(b""))
+
+    @staticmethod
+    def _ok_response(body):
+        response = mock.MagicMock()
+        response.read.return_value = body
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+        return response
+
+    def test_retries_503_with_exponential_backoff(self):
+        url = "https://raw.githubusercontent.com/example/repo/main/a.list"
+        sleeps = []
+        side_effect = [
+            self._http_error(url, 503, "Backend.max_conn reached"),
+            self._http_error(url, 503, "Backend.max_conn reached"),
+            self._ok_response(b"DOMAIN,example.com\n"),
+        ]
+        with mock.patch("urllib.request.urlopen", side_effect=side_effect):
+            text = download(url, max_attempts=4, backoff_seconds=2.0, sleep=sleeps.append)
+        self.assertEqual(text, "DOMAIN,example.com\n")
+        self.assertEqual(sleeps, [2.0, 4.0])
+
+    def test_honors_numeric_retry_after(self):
+        url = "https://raw.githubusercontent.com/example/repo/main/a.list"
+        sleeps = []
+        side_effect = [
+            self._http_error(url, 429, "Too Many Requests", retry_after="5"),
+            self._ok_response(b"DOMAIN,example.com\n"),
+        ]
+        with mock.patch("urllib.request.urlopen", side_effect=side_effect):
+            text = download(url, max_attempts=3, backoff_seconds=2.0, sleep=sleeps.append)
+        self.assertEqual(text, "DOMAIN,example.com\n")
+        self.assertEqual(sleeps, [5.0])
+
+    def test_retries_transient_url_error(self):
+        url = "https://raw.githubusercontent.com/example/repo/main/a.list"
+        sleeps = []
+        side_effect = [
+            urllib.error.URLError("timed out"),
+            self._ok_response(b"DOMAIN,example.com\n"),
+        ]
+        with mock.patch("urllib.request.urlopen", side_effect=side_effect):
+            text = download(url, max_attempts=3, backoff_seconds=1.5, sleep=sleeps.append)
+        self.assertEqual(text, "DOMAIN,example.com\n")
+        self.assertEqual(sleeps, [1.5])
+
+    def test_does_not_retry_404(self):
+        url = "https://raw.githubusercontent.com/example/repo/main/missing.list"
+        sleeps = []
+        with mock.patch(
+            "urllib.request.urlopen",
+            side_effect=self._http_error(url, 404, "Not Found"),
+        ) as urlopen_mock:
+            with self.assertRaisesRegex(BuildError, "HTTP 404 Not Found"):
+                download(url, max_attempts=4, backoff_seconds=2.0, sleep=sleeps.append)
+        self.assertEqual(urlopen_mock.call_count, 1)
+        self.assertEqual(sleeps, [])
+
+    def test_exhausts_retries_on_persistent_503(self):
+        url = "https://raw.githubusercontent.com/example/repo/main/a.list"
+        sleeps = []
+        side_effect = [self._http_error(url, 503, "Backend.max_conn reached") for _ in range(3)]
+        with mock.patch("urllib.request.urlopen", side_effect=side_effect) as urlopen_mock:
+            with self.assertRaisesRegex(BuildError, "HTTP 503 Backend.max_conn reached"):
+                download(url, max_attempts=3, backoff_seconds=2.0, sleep=sleeps.append)
+        self.assertEqual(urlopen_mock.call_count, 3)
+        self.assertEqual(sleeps, [2.0, 4.0])
 
 
 if __name__ == "__main__":
