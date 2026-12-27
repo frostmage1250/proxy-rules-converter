@@ -27,7 +27,7 @@
 
 ## APNs
 
-- Domain rules: 7 (dist/mihomo/apns.mrs); IP-CIDR rules: 9 (dist/mihomo/apns-ip.mrs).
+- Domain rules: 7; IP-CIDR rules: 9 (Egern only; no Mihomo .mrs).
 - Classical output rules: 16 (dist/classical/apns.list).
 
 ## ProxyGFW
