@@ -1,15 +1,15 @@
 {
   "apns": {
     "canonical_source": "config/apns.list",
-    "domain_entries": 3,
-    "entries": 12,
+    "domain_entries": 7,
+    "entries": 16,
     "ipcidr_entries": 9,
     "outputs": [
       "dist/mihomo/apns.mrs",
       "dist/mihomo/apns-ip.mrs",
       "dist/classical/apns.list"
     ],
-    "source_sha256": "f99ebb9268757a8193e8f81975a7f981da78118dd70065dcb7ecbbf33b4b59bd"
+    "source_sha256": "e28a61331c9a28e0ca1523fbc767bb6942e63a5713c8fcbe4533bdc0fd1e8d32"
   },
   "claude": {
     "bett_entries": 21,
