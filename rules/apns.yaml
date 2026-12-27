@@ -1,4 +1,9 @@
+domain_set:
+- identity.apple.com
+- init-p01md.apple.com
+- init-s01md.apple.com
 domain_suffix_set:
 - push.apple.com
 - push-apple.com.akadns.net
 - courier-push-apple.com.akadns.net
+- courier-sandbox-push-apple.com.akadns.net
