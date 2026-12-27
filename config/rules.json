@@ -60,6 +60,7 @@
     "mcdn-block.yaml": "custom:classical/mcdn-block.list",
     "porn.yaml": "custom:classical/porn.list",
     "geolocation-cn.yaml": "bett:geosite/classical/geolocation-cn.list",
+    "tld-cn.yaml": "bett:geosite/classical/tld-cn.list",
     "proxy-gfw.yaml": "custom:classical/proxy-gfw.list",
     "apns.yaml": {
       "source": "custom:classical/apns.list",
