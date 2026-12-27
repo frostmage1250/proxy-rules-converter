@@ -72,7 +72,7 @@ APNS_CLASSICAL_RE = re.compile(
 def parse_apns_rules(
     text: str, source: str
 ) -> tuple[list[DomainRule], list[str], list[str]]:
-    """Parse APNs classical rules and split into domain and ipcidr MRS inputs."""
+    """Parse and validate APNs classical rules for Egern output."""
 
     domains: list[DomainRule] = []
     ipcidrs: list[str] = []
@@ -104,12 +104,6 @@ def parse_apns_rules(
             f"APNs source must contain both domain and IP rules: {source}"
         )
     return domains, ipcidrs, classical
-
-
-def render_ipcidr_rules(entries: Sequence[str]) -> str:
-    if not entries:
-        raise ConversionError("IP-CIDR provider would be empty")
-    return "\n".join(entries) + "\n"
 
 
 def validate_claude_classical_rule(line: str, source: str) -> str:
@@ -597,8 +591,6 @@ def build(
     apns_domains, apns_ipcidrs, apns_classical = parse_apns_rules(
         apns_source, str(APNS_LIST)
     )
-    intermediates["apns.list"] = render_rules(apns_domains, "mihomo")
-    intermediates["ipcidr/apns-ip.list"] = render_ipcidr_rules(apns_ipcidrs)
     outputs["dist/classical/apns.list"] = render_classical_text(apns_classical)
 
     proxy_gfw_url = config["proxy_gfw"]["url"]
@@ -685,8 +677,6 @@ def build(
             "ipcidr_entries": len(apns_ipcidrs),
             "entries": len(apns_classical),
             "outputs": [
-                "dist/mihomo/apns.mrs",
-                "dist/mihomo/apns-ip.mrs",
                 "dist/classical/apns.list",
             ],
         },
@@ -734,7 +724,7 @@ def build(
         "",
         "## APNs",
         "",
-        f"- Domain rules: {len(apns_domains)} (dist/mihomo/apns.mrs); IP-CIDR rules: {len(apns_ipcidrs)} (dist/mihomo/apns-ip.mrs).",
+        f"- Domain rules: {len(apns_domains)}; IP-CIDR rules: {len(apns_ipcidrs)} (Egern only; no Mihomo .mrs).",
         f"- Classical output rules: {len(apns_classical)} (dist/classical/apns.list).",
         "",
         "## ProxyGFW",

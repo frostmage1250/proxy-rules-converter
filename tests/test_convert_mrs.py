@@ -47,9 +47,9 @@ class MrsConverterTests(unittest.TestCase):
             source_dir = Path(temp_name) / "build"
             output_dir = Path(temp_name) / "dist"
             (source_dir / "ipcidr").mkdir(parents=True)
-            (source_dir / "apns.list").write_text("+.push.apple.com\n", encoding="utf-8")
-            (source_dir / "ipcidr" / "apns-ip.list").write_text(
-                "17.249.0.0/16\n2620:149:a44::/48\n", encoding="utf-8"
+            (source_dir / "sample.list").write_text("+.a.example\n", encoding="utf-8")
+            (source_dir / "ipcidr" / "sample-ip.list").write_text(
+                "192.0.2.0/24\n2001:db8::/32\n", encoding="utf-8"
             )
 
             pairs = discover_rule_sets(source_dir, output_dir)
@@ -59,12 +59,12 @@ class MrsConverterTests(unittest.TestCase):
                     for rule_set in pairs
                 ],
                 [
-                    ("apns.list", output_dir / "apns.mrs", "domain"),
-                    ("apns-ip.list", output_dir / "apns-ip.mrs", "ipcidr"),
+                    ("sample.list", output_dir / "sample.mrs", "domain"),
+                    ("sample-ip.list", output_dir / "sample-ip.mrs", "ipcidr"),
                 ],
             )
 
-            (source_dir / "ipcidr" / "apns.list").write_text("17.249.0.0/16\n", encoding="utf-8")
+            (source_dir / "ipcidr" / "sample.list").write_text("192.0.2.0/24\n", encoding="utf-8")
             with self.assertRaises(MrsConversionError):
                 discover_rule_sets(source_dir, output_dir)
 

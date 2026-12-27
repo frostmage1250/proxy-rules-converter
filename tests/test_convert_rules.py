@@ -36,7 +36,6 @@ from convert_rules import (  # noqa: E402
     parse_proxy_gfw_source,
     render_classical_rules,
     render_classical_text,
-    render_ipcidr_rules,
     render_rules,
     select_pron_rules,
     write_intermediates,
@@ -317,10 +316,6 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(len(classical), 16)
         self.assertNotIn("DOMAIN-SUFFIX,akadns.net", classical)
         self.assertNotIn("DOMAIN-KEYWORD,apple.com.edgekey.net", classical)
-        self.assertEqual(
-            render_ipcidr_rules(ipcidrs).splitlines(),
-            ipcidrs,
-        )
 
     def test_apns_rejects_unsupported_or_noncanonical_rules(self) -> None:
         for line in (
@@ -344,12 +339,12 @@ class ConverterTests(unittest.TestCase):
                 "192.0.2.0/24\n", encoding="utf-8"
             )
             write_intermediates(
-                {"apns.list": "+.push.apple.com\n", "ipcidr/apns-ip.list": "17.249.0.0/16\n"},
+                {"sample.list": "+.a.example\n", "ipcidr/sample-ip.list": "192.0.2.0/24\n"},
                 build_dir,
             )
             self.assertEqual(
                 sorted(p.relative_to(build_dir).as_posix() for p in build_dir.rglob("*.list")),
-                ["apns.list", "ipcidr/apns-ip.list"],
+                ["ipcidr/sample-ip.list", "sample.list"],
             )
 
     def test_classical_rendering_has_no_payload(self) -> None:
@@ -412,14 +407,14 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(
             set(intermediates),
             {
-                "apns.list",
-                "ipcidr/apns-ip.list",
                 "mcdn-block.list",
                 "mcdn-block-no-bili.list",
                 "porn.list",
                 "proxy-gfw.list",
             },
         )
+        summary = json.loads(outputs["reports/summary.json"])
+        self.assertEqual(summary["apns"]["outputs"], ["dist/classical/apns.list"])
 
         proxy_gfw_classical = outputs["dist/classical/proxy-gfw.list"].splitlines()
         self.assertEqual(
