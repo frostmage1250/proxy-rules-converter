@@ -2,10 +2,16 @@
   "sources": {
     "bett": {
       "base": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/",
+      "repo": "https://github.com/appshubcc/bett-rules.git",
+      "ref": "meta",
+      "root": "geo/",
       "skip_types": ["DOMAIN-REGEX", "DOMAIN-KEYWORD"]
     },
     "custom": {
-      "base": "https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/main/dist/"
+      "base": "https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/main/dist/",
+      "repo": "https://github.com/frostmage1250/proxy-rules-converter.git",
+      "ref": "main",
+      "root": "dist/"
     },
     "sukka": {
       "base": "https://ruleset.skk.moe/List/",
@@ -14,7 +20,6 @@
   },
   "rules": {
     "private.yaml": "bett:geosite/classical/private.list",
-    "category-ai-cn.yaml": "bett:geosite/classical/category-ai-cn.list",
     "apple-intelligence.yaml": {
       "sources": [
         "bett:geosite/classical/apple-intelligence.list",
@@ -38,9 +43,6 @@
     "meta.yaml": "bett:geosite/classical/meta.list",
     "pikpak.yaml": "bett:geosite/classical/pikpak.list",
     "ehentai.yaml": "bett:geosite/classical/ehentai.list",
-    "geolocation-non-cn.yaml": "bett:geosite/classical/geolocation-!cn.list",
-    "douyin.yaml": "bett:geosite/classical/douyin.list",
-    "cn.yaml": "bett:geosite/classical/cn.list",
     "cn-ip.yaml": "bett:geoip/classical/cn.list",
     "private-ip.yaml": "bett:geoip/classical/private.list",
     "private-ip-no-resolve.yaml": {

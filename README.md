@@ -11,8 +11,8 @@ https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/egern/rule
 ## 清单 `config/rules.json`
 
 - `sources`：来源前缀及其基础 URL 和选项。
-  - `bett`：`appshubcc/bett-rules` 的 `meta/geo` 分支，`skip_types` 跳过 `DOMAIN-REGEX`、`DOMAIN-KEYWORD`（与 Mihomo 脚本使用的 domain `.mrs` 保持一致）。
-  - `custom`：本仓库 `main` 分支 `dist/` 下的自定义规则，不跳过任何类型。
+  - `bett`：`appshubcc/bett-rules` 的 `meta/geo` 分支，配置了 `repo` / `ref` / `root`，构建时通过单次 `git sparse-checkout` 批量拉取所需文件；`skip_types` 跳过 `DOMAIN-REGEX`、`DOMAIN-KEYWORD`（与 Mihomo 脚本使用的 domain `.mrs` 保持一致）。
+  - `custom`：本仓库 `main` 分支 `dist/` 下的自定义规则，同样走单次 `git sparse-checkout` 批量拉取，不跳过任何类型。
   - `sukka`：Sukka Ruleset（`https://ruleset.skk.moe/List/`），不跳过任何类型，通过 `exclude` 过滤其署名标记域名。
 - `rules`：输出文件名 → 来源，按顺序构建。来源写作 `前缀:路径`（路径中的 `@`、`!` 会自动转义）或完整 `https://` URL（如 apns）；也可写成 `{"source": "...", "skip_types": [...]}` 单独覆盖选项，或写成 `{"sources": ["...", "..."]}` 合并多个来源并自动去重。
 
@@ -40,9 +40,9 @@ https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/egern/rule
 
 ```
 pip install -r requirements.txt
-python src/build_rules.py                  # 构建全部
-python src/build_rules.py --only cn cn-ip  # 只构建部分文件
-python src/build_rules.py --check          # 有变化则非零退出，不写文件
+python src/build_rules.py                            # 构建全部
+python src/build_rules.py --only geolocation-cn tld-cn cn-ip  # 只构建部分文件
+python src/build_rules.py --check                    # 有变化则非零退出，不写文件
 python -m unittest discover -s tests
 ```
 

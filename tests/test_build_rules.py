@@ -1,4 +1,5 @@
 import io
+import subprocess
 import sys
 import unittest
 import urllib.error
@@ -8,7 +9,17 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from build_rules import BuildError, convert, convert_many, download, resolve, resolve_all  # noqa: E402
+from build_rules import (  # noqa: E402
+    BuildError,
+    collect_git_mappings,
+    convert,
+    convert_many,
+    download,
+    fetch_all_sources,
+    fetch_git_batch,
+    resolve,
+    resolve_all,
+)
 
 
 class ConvertTest(unittest.TestCase):
@@ -220,6 +231,115 @@ class DownloadTest(unittest.TestCase):
                 download(url, max_attempts=3, backoff_seconds=2.0, sleep=sleeps.append)
         self.assertEqual(urlopen_mock.call_count, 3)
         self.assertEqual(sleeps, [2.0, 4.0])
+
+
+class GitBatchFetchTest(unittest.TestCase):
+    SOURCES = {
+        "bett": {
+            "base": "https://raw.githubusercontent.com/org/bett/meta/geo/",
+            "repo": "https://github.com/org/bett.git",
+            "ref": "meta",
+            "root": "geo/",
+        },
+        "sukka": {
+            "base": "https://ruleset.skk.moe/List/",
+        },
+    }
+
+    def test_fetch_all_sources_batches_git_and_deduplicates(self):
+        entries = {
+            "a.yaml": "bett:geosite/a.list",
+            "b.yaml": {"source": "bett:geosite/a.list", "no_resolve": True},
+            "c.yaml": {"sources": ["bett:geosite/c@cn.list", "sukka:x.conf"]},
+        }
+        resolved_by_file = {k: resolve_all(v, self.SOURCES) for k, v in entries.items()}
+        git_mappings = collect_git_mappings(entries, self.SOURCES)
+
+        git_calls = []
+        http_calls = []
+
+        def fake_git(repo, ref, rel_paths):
+            git_calls.append((repo, ref, list(rel_paths)))
+            return {p: f"content:{p}" for p in rel_paths}
+
+        def fake_http(url):
+            http_calls.append(url)
+            return f"http:{url}"
+
+        contents = fetch_all_sources(
+            resolved_by_file,
+            git_mappings,
+            self.SOURCES,
+            use_git=True,
+            git_fetcher=fake_git,
+            http_fetcher=fake_http,
+        )
+        self.assertEqual(
+            git_calls,
+            [("https://github.com/org/bett.git", "meta", ["geo/geosite/a.list", "geo/geosite/c@cn.list"])],
+        )
+        self.assertEqual(http_calls, ["https://ruleset.skk.moe/List/x.conf"])
+        self.assertEqual(contents["https://raw.githubusercontent.com/org/bett/meta/geo/geosite/a.list"], "content:geo/geosite/a.list")
+        self.assertEqual(contents["https://raw.githubusercontent.com/org/bett/meta/geo/geosite/c%40cn.list"], "content:geo/geosite/c@cn.list")
+        self.assertEqual(contents["https://ruleset.skk.moe/List/x.conf"], "http:https://ruleset.skk.moe/List/x.conf")
+
+    def test_fetch_all_sources_falls_back_to_http_when_git_disabled(self):
+        entries = {"a.yaml": "bett:geosite/a.list"}
+        resolved_by_file = {k: resolve_all(v, self.SOURCES) for k, v in entries.items()}
+        git_mappings = collect_git_mappings(entries, self.SOURCES)
+        http_calls = []
+
+        contents = fetch_all_sources(
+            resolved_by_file,
+            git_mappings,
+            self.SOURCES,
+            use_git=False,
+            http_fetcher=lambda url: (http_calls.append(url) or "ok"),
+        )
+        self.assertEqual(http_calls, ["https://raw.githubusercontent.com/org/bett/meta/geo/geosite/a.list"])
+        self.assertEqual(contents[http_calls[0]], "ok")
+
+    def test_fetch_git_batch_retries_transient_error(self):
+        sleeps = []
+        attempts = {"count": 0}
+
+        def fake_run(cmd, **kwargs):
+            if cmd[1] == "clone":
+                attempts["count"] += 1
+                if attempts["count"] == 1:
+                    raise subprocess.CalledProcessError(128, cmd, stderr="temporary failure")
+                return mock.MagicMock(returncode=0)
+            if "checkout" in cmd:
+                tmp_dir = Path(cmd[2])
+                target = tmp_dir / "geo/a.list"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("DOMAIN,a.com\n", encoding="utf-8")
+            return mock.MagicMock(returncode=0)
+
+        out = fetch_git_batch(
+            "https://github.com/org/bett.git",
+            "meta",
+            ["geo/a.list"],
+            max_attempts=3,
+            backoff_seconds=1.5,
+            sleep=sleeps.append,
+            run=fake_run,
+        )
+        self.assertEqual(out, {"geo/a.list": "DOMAIN,a.com\n"})
+        self.assertEqual(sleeps, [1.5])
+
+    def test_fetch_git_batch_missing_file_fails_without_retry(self):
+        sleeps = []
+        with self.assertRaisesRegex(BuildError, "Missing file"):
+            fetch_git_batch(
+                "https://github.com/org/bett.git",
+                "meta",
+                ["geo/missing.list"],
+                max_attempts=3,
+                sleep=sleeps.append,
+                run=lambda cmd, **kwargs: mock.MagicMock(returncode=0),
+            )
+        self.assertEqual(sleeps, [])
 
 
 if __name__ == "__main__":
