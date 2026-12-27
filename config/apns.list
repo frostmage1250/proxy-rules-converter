@@ -1,11 +1,15 @@
-# Apple APNs 精准规则：仅保留 APNs 专用域名与 Apple 官方文档公布的 APNs 子网。
+# Apple APNs 精准规则：对齐 Apple 官方文档（101555 / 102266），覆盖 apple-cn 中的 APNs 关联域名及生产/沙盒调度域。
 # 允许类型：DOMAIN / DOMAIN-SUFFIX，IP-CIDR / IP-CIDR6（必须带 ,no-resolve）。
 # 域名部分编译为 dist/mihomo/apns.mrs，IP 部分编译为 dist/mihomo/apns-ip.mrs；
 # 完整 classical 文本输出到 dist/classical/apns.list 供 egern 分支使用。
 
+DOMAIN,identity.apple.com
+DOMAIN,init-p01md.apple.com
+DOMAIN,init-s01md.apple.com
 DOMAIN-SUFFIX,push.apple.com
 DOMAIN-SUFFIX,push-apple.com.akadns.net
 DOMAIN-SUFFIX,courier-push-apple.com.akadns.net
+DOMAIN-SUFFIX,courier-sandbox-push-apple.com.akadns.net
 
 IP-CIDR,17.249.0.0/16,no-resolve
 IP-CIDR,17.252.0.0/16,no-resolve

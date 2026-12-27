@@ -304,13 +304,17 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(
             domains,
             [
+                DomainRule("exact", "identity.apple.com"),
+                DomainRule("exact", "init-p01md.apple.com"),
+                DomainRule("exact", "init-s01md.apple.com"),
                 DomainRule("suffix", "push.apple.com"),
                 DomainRule("suffix", "push-apple.com.akadns.net"),
                 DomainRule("suffix", "courier-push-apple.com.akadns.net"),
+                DomainRule("suffix", "courier-sandbox-push-apple.com.akadns.net"),
             ],
         )
         self.assertEqual(len(ipcidrs), 9)
-        self.assertEqual(len(classical), 12)
+        self.assertEqual(len(classical), 16)
         self.assertNotIn("DOMAIN-SUFFIX,akadns.net", classical)
         self.assertNotIn("DOMAIN-KEYWORD,apple.com.edgekey.net", classical)
         self.assertEqual(
