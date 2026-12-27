@@ -2,15 +2,12 @@
 """Build native Egern rule sets (rules/*.yaml) from the classical lists in config/rules.json."""
 
 import argparse
-import http.client
 import ipaddress
 import json
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -34,10 +31,6 @@ FIELDS = {
 }
 IP_TYPES = {"IP-CIDR", "IP-CIDR6", "IP-ASN"}
 IGNORED_TYPES = {"PROCESS-NAME"}
-RETRYABLE_HTTP_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
-DOWNLOAD_MAX_ATTEMPTS = 5
-DOWNLOAD_BACKOFF_SECONDS = 2.0
-DOWNLOAD_MAX_RETRY_AFTER_SECONDS = 60.0
 
 
 class BuildError(RuntimeError):
@@ -141,200 +134,64 @@ def resolve_all(entry, sources):
     return [resolve(entry, sources)]
 
 
-def _retry_delay_seconds(attempt, backoff_seconds, headers=None):
-    default_delay = backoff_seconds * (2 ** (attempt - 1))
-    if headers is None:
-        return default_delay
-    raw_retry_after = headers.get("Retry-After")
-    if raw_retry_after is None:
-        return default_delay
-    try:
-        parsed = float(raw_retry_after.strip())
-    except ValueError:
-        return default_delay
-    if parsed < 0:
-        return default_delay
-    return min(parsed, DOWNLOAD_MAX_RETRY_AFTER_SECONDS)
-
-
-def download(
-    url,
-    *,
-    max_attempts=DOWNLOAD_MAX_ATTEMPTS,
-    backoff_seconds=DOWNLOAD_BACKOFF_SECONDS,
-    sleep=time.sleep,
-):
+def download(url):
     request = urllib.request.Request(url, headers={"User-Agent": "egern-rules-builder/2"})
-    for attempt in range(1, max_attempts + 1):
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.read().decode("utf-8-sig")
+    except urllib.error.HTTPError as exc:
+        raise BuildError(f"Download failed: {url}: HTTP {exc.code} {exc.reason}") from None
+    except urllib.error.URLError as exc:
+        raise BuildError(f"Download failed: {url}: {exc.reason}") from None
+
+
+def fetch_repo(repo, ref, paths, run=subprocess.run):
+    """Fetch multiple files from a git repo/ref in one sparse-checkout clone."""
+    with tempfile.TemporaryDirectory(prefix="egern-git-") as tmp:
+        patterns = "\n".join("/" + re.sub(r"([\\*?\[\]])", r"\\\1", p) for p in paths) + "\n"
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                return response.read().decode("utf-8-sig")
-        except urllib.error.HTTPError as exc:
-            headers, code, reason = exc.headers, exc.code, exc.reason
-            exc.close()
-            if code in RETRYABLE_HTTP_STATUSES and attempt < max_attempts:
-                delay = _retry_delay_seconds(attempt, backoff_seconds, headers)
-                print(
-                    f"retrying {url} after HTTP {code} {reason} "
-                    f"(attempt {attempt}/{max_attempts}, waiting {delay:.1f}s)...",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                sleep(delay)
-                continue
-            raise BuildError(f"Download failed: {url}: HTTP {code} {reason}") from None
-        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
-            reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
-            if attempt < max_attempts:
-                delay = _retry_delay_seconds(attempt, backoff_seconds)
-                print(
-                    f"retrying {url} after {reason} "
-                    f"(attempt {attempt}/{max_attempts}, waiting {delay:.1f}s)...",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                sleep(delay)
-                continue
-            raise BuildError(f"Download failed: {url}: {reason}") from None
-
-
-def _sparse_pattern(rel_path):
-    escaped = re.sub(r"([\\*?\[\]])", r"\\\1", rel_path.lstrip("/"))
-    return "/" + escaped
-
-
-def _iter_raw_sources(entry):
-    if isinstance(entry, dict) and "sources" in entry:
-        return entry["sources"]
-    return [entry]
-
-
-def collect_git_mappings(entries, sources):
-    """Map resolved URLs to (source_prefix, repo_rel_path) for git-backed sources."""
-    mappings = {}
-    for entry in entries.values():
-        for item in _iter_raw_sources(entry):
-            source = item["source"] if isinstance(item, dict) else item
-            prefix, _, path = source.partition(":")
-            src = sources.get(prefix)
-            if not src or not src.get("repo") or not src.get("ref"):
-                continue
-            url, _, _ = resolve(item, sources)
-            rel_path = (src.get("root", "") + path).lstrip("/")
-            mappings[url] = (prefix, rel_path)
-    return mappings
-
-
-def fetch_git_batch(
-    repo,
-    ref,
-    rel_paths,
-    *,
-    max_attempts=DOWNLOAD_MAX_ATTEMPTS,
-    backoff_seconds=DOWNLOAD_BACKOFF_SECONDS,
-    sleep=time.sleep,
-    run=subprocess.run,
-):
-    """Fetch multiple files from one git repo/ref in a single sparse-checkout clone."""
-    unique_paths = list(dict.fromkeys(rel_paths))
-    if not unique_paths:
-        return {}
-    stdin_patterns = "\n".join(_sparse_pattern(p) for p in unique_paths) + "\n"
-    for attempt in range(1, max_attempts + 1):
-        try:
-            with tempfile.TemporaryDirectory(prefix="egern-git-") as tmp_name:
-                tmp_dir = Path(tmp_name)
-                run(
-                    [
-                        "git", "clone", "--quiet", "--depth", "1",
-                        "--filter=blob:none", "--no-checkout",
-                        "--single-branch", "--branch", ref,
-                        repo, str(tmp_dir),
-                    ],
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                    timeout=120,
-                )
-                run(
-                    ["git", "-C", str(tmp_dir), "sparse-checkout", "set", "--no-cone", "--stdin"],
-                    input=stdin_patterns,
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                    timeout=60,
-                )
-                run(
-                    ["git", "-C", str(tmp_dir), "checkout", "--quiet"],
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                    timeout=120,
-                )
-                contents = {}
-                for rel_path in unique_paths:
-                    file_path = tmp_dir / rel_path
-                    if not file_path.is_file():
-                        raise BuildError(f"Missing file in {repo}@{ref}: {rel_path}")
-                    contents[rel_path] = file_path.read_text(encoding="utf-8-sig")
-                return contents
-        except BuildError:
-            raise
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
+            run(["git", "clone", "--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout",
+                 "--single-branch", "--branch", ref, repo, tmp], check=True, capture_output=True, text=True)
+            run(["git", "-C", tmp, "sparse-checkout", "set", "--no-cone", "--stdin"],
+                input=patterns, check=True, capture_output=True, text=True)
+            run(["git", "-C", tmp, "checkout", "--quiet"], check=True, capture_output=True, text=True)
+        except (subprocess.CalledProcessError, OSError) as exc:
             detail = (exc.stderr or exc.stdout or str(exc)).strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
-            if attempt < max_attempts:
-                delay = _retry_delay_seconds(attempt, backoff_seconds)
-                print(
-                    f"retrying git fetch {repo}@{ref} after {detail} "
-                    f"(attempt {attempt}/{max_attempts}, waiting {delay:.1f}s)...",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                sleep(delay)
-                continue
             raise BuildError(f"Git fetch failed: {repo}@{ref}: {detail}") from None
+        root = Path(tmp)
+        contents = {}
+        for rel in paths:
+            target = root / rel
+            if not target.is_file():
+                raise BuildError(f"Missing file in {repo}@{ref}: {rel}")
+            contents[rel] = target.read_text(encoding="utf-8-sig")
+        return contents
 
 
-def fetch_all_sources(
-    resolved_by_file,
-    git_mappings,
-    sources,
-    *,
-    use_git=None,
-    git_fetcher=fetch_git_batch,
-    http_fetcher=download,
-):
-    """Fetch every unique URL once, batching git-backed sources into a single sparse clone per repo."""
-    if use_git is None:
-        use_git = shutil.which("git") is not None
+def fetch_sources(entries, resolved_by_file, sources, *, repo_fetcher=fetch_repo, http_fetcher=download):
+    """Fetch each git-backed source in one sparse clone and remaining unique URLs via HTTP."""
+    by_repo = {}
+    for entry in entries.values():
+        items = entry["sources"] if isinstance(entry, dict) and "sources" in entry else [entry]
+        for item in items:
+            raw = item["source"] if isinstance(item, dict) else item
+            prefix, _, path = raw.partition(":")
+            src = sources.get(prefix)
+            if src and src.get("repo") and src.get("ref"):
+                url, _, _ = resolve(item, sources)
+                by_repo.setdefault(prefix, {})[url] = (src.get("root", "") + path).lstrip("/")
 
-    unique_urls = list(dict.fromkeys(
-        url
-        for resolved_sources in resolved_by_file.values()
-        for url, _, _ in resolved_sources
-    ))
     contents = {}
+    for prefix, url_to_path in by_repo.items():
+        src = sources[prefix]
+        fetched = repo_fetcher(src["repo"], src["ref"], list(dict.fromkeys(url_to_path.values())))
+        for url, rel in url_to_path.items():
+            contents[url] = fetched[rel]
 
-    if use_git:
-        grouped = {}
-        for url in unique_urls:
-            mapping = git_mappings.get(url)
-            if mapping is not None:
-                prefix, rel_path = mapping
-                grouped.setdefault(prefix, []).append((url, rel_path))
-        for prefix, items in grouped.items():
-            src = sources[prefix]
-            print(
-                f"Fetching {len(items)} file(s) from {prefix} ({src['repo']}@{src['ref']}) in 1 batch...",
-                flush=True,
-            )
-            fetched = git_fetcher(src["repo"], src["ref"], [rel_path for _, rel_path in items])
-            for url, rel_path in items:
-                contents[url] = fetched[rel_path]
-
-    for url in unique_urls:
-        if url not in contents:
-            contents[url] = http_fetcher(url)
+    for resolved in resolved_by_file.values():
+        for url, _, _ in resolved:
+            if url not in contents:
+                contents[url] = http_fetcher(url)
     return contents
 
 
@@ -357,12 +214,8 @@ def main(argv=None):
             raise BuildError(f"Not in manifest: {', '.join(missing)}")
         entries = {name: entries[name] for name in wanted}
 
-    resolved_by_file = {
-        filename: resolve_all(entry, manifest["sources"])
-        for filename, entry in entries.items()
-    }
-    git_mappings = collect_git_mappings(entries, manifest["sources"])
-    downloaded = fetch_all_sources(resolved_by_file, git_mappings, manifest["sources"])
+    resolved_by_file = {name: resolve_all(entry, manifest["sources"]) for name, entry in entries.items()}
+    downloaded = fetch_sources(entries, resolved_by_file, manifest["sources"])
 
     outputs = {}  # convert everything before touching rules/
     for filename, entry in entries.items():
