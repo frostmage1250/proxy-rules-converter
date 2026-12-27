@@ -1,13 +1,13 @@
 {
   "apns": {
     "canonical_source": "config/apns.list",
-    "domain_entries": 7,
-    "entries": 16,
+    "domain_entries": 3,
+    "entries": 12,
     "ipcidr_entries": 9,
     "outputs": [
       "dist/classical/apns.list"
     ],
-    "source_sha256": "43df516b42bb5a981cb19e86ee5cdf1ab0efdee276acdf16b0e29e9d9fb72f84"
+    "source_sha256": "bf03b5f0b8299f76043b8b595368a62843a587bb67679622f3ac73c0105fd54d"
   },
   "claude": {
     "bett_entries": 21,
