@@ -23,3 +23,5 @@ domain_suffix_set:
 - x.com
 - twitter.map.fastly.net
 - ads-twitter.com
+domain_set:
+- o30969.ingest.us.sentry.io
