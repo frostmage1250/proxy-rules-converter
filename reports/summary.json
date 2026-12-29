@@ -67,14 +67,14 @@
   },
   "porn": {
     "duplicates_removed": 0,
-    "entries": 78,
+    "entries": 114,
     "outputs": [
       "dist/mihomo/porn.mrs",
       "dist/classical/porn.list"
     ],
     "policy_group": "pron",
     "regex_entries_excluded": 140,
-    "selected_domain_entries": 76,
+    "selected_domain_entries": 77,
     "selected_sites": [
       "Pornhub",
       "Xvideos",
@@ -105,8 +105,8 @@
     ],
     "selection_source": "config/pron-sites.json",
     "source_scope": "category-porn selection + local supplement",
-    "supplement_entries": 2,
-    "supplement_sha256": "209fcd9d06194c9c2cb6a0de637eab3865b2bb1317fb372ab3160989a515c0f1",
+    "supplement_entries": 37,
+    "supplement_sha256": "bfc0568024c8271ab8212f7e68cfe839fe718b14abc57bd11f84363b15f4d5a0",
     "supplement_source": "config/porn-supplement.list",
     "upstream_domain_entries": 6521,
     "upstream_source": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list"
