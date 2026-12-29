@@ -1,5 +1,65 @@
 # Porn 自定义补充规则：追加在 Bett category-porn 筛选结果之后，完全相同的规则只保留第一次出现。
 # 允许类型：DOMAIN / DOMAIN-SUFFIX（规范小写域名，不能包含 excluded_domains 中的站点）。
 
+# DLsite Play / ASMR.one
 DOMAIN,play.dl.dlsite.com
 DOMAIN-SUFFIX,kiko-play-niptan.one
+
+# MissAV 视频与媒体 CDN
+DOMAIN-SUFFIX,surrit.com
+DOMAIN-SUFFIX,fourhoi.com
+DOMAIN-SUFFIX,sixyik.com
+DOMAIN-SUFFIX,nineyu.com
+
+# Hanime1 视频与封面 CDN
+DOMAIN-SUFFIX,hembed.com
+
+# SupJav 播放跳转与常见视频嵌入宿主
+DOMAIN-SUFFIX,supremejav.com
+DOMAIN-SUFFIX,streamtape.com
+DOMAIN-SUFFIX,tapecontent.net
+DOMAIN-SUFFIX,voe.sx
+
+# Chaturbate 直播流与媒体 CDN
+DOMAIN-SUFFIX,mmcdn.com
+DOMAIN-SUFFIX,highwebmedia.com
+DOMAIN-SUFFIX,live.mmwebc.dev
+
+# Stripchat / xHamsterLive 直播流与媒体 CDN
+DOMAIN-SUFFIX,doppiocdn.com
+DOMAIN-SUFFIX,doppiocdn.net
+DOMAIN-SUFFIX,doppiocdn.org
+DOMAIN-SUFFIX,doppiocdn.live
+DOMAIN-SUFFIX,doppiocdn.media
+DOMAIN-SUFFIX,strpst.com
+DOMAIN-SUFFIX,stripst.com
+
+# xHamster / 常见成人视频 CDN
+DOMAIN-SUFFIX,saawsedge.com
+DOMAIN-SUFFIX,xhmediacdn.com
+DOMAIN-SUFFIX,flirtify.com
+DOMAIN-SUFFIX,ahcdn.com
+
+# Xvideos / XNXX (WGCZ) 视频与媒体 CDN
+DOMAIN-SUFFIX,red-cdn.com
+DOMAIN-SUFFIX,gold-cdn.com
+DOMAIN-SUFFIX,others-cdn.com
+
+# Brazzers / Reality Kings / BangBros (Aylo Project1) 视频与媒体 CDN
+DOMAIN-SUFFIX,project1content.com
+DOMAIN-SUFFIX,project1service.com
+DOMAIN-SUFFIX,brazzerscontent.com
+DOMAIN-SUFFIX,realitykingscontent.com
+
+# Naughty America 视频与媒体 CDN
+DOMAIN-SUFFIX,naughtycdn.com
+
+# Hitomi 图库与媒体 CDN
+DOMAIN-SUFFIX,gold-usergeneratedcontent.net
+
+# JavDB / JavBus 预览视频 CDN
+DOMAIN,cc3001.dmm.co.jp
+DOMAIN,awscc3001.r18.com
+
+# FC2 视频播放（vip-videoprem*.fc2.com）与存储媒体（storage*.contents.fc2.com 等）
+DOMAIN-SUFFIX,fc2.com
