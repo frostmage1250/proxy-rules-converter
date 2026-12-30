@@ -612,6 +612,7 @@ domain_suffix_set:
 - aihuishou.com
 - aiketour.com
 - aiops.com
+- aipage.cn
 - aipage.com
 - aipai.com
 - aiqicha.cn
@@ -735,6 +736,12 @@ domain_suffix_set:
 - allflow.cn
 - allhistory.com
 - alloyteam.com
+- allsaints.group
+- allsaints.site
+- allsaints.tv
+- allsaintsapp.cn
+- allsaintsm.com
+- allsaintsmusic.com
 - allwinnertech.com
 - allyes.com
 - alookweb.com
@@ -832,6 +839,11 @@ domain_suffix_set:
 - asklink.com
 - asktug.com
 - asmlink.cn
+- asofme.cn
+- asofme.com
+- asofone.cn
+- asofone.com
+- asofone.xyz
 - astral-vector.com
 - atatech.org
 - atianqi.com
@@ -891,6 +903,7 @@ domain_suffix_set:
 - baidupan.com
 - baidupcs.com
 - baidustatic.com
+- baiduyijian.com
 - baiduyuncdn.cn
 - baiduyuncdn.com
 - baiduyuncdn.net
@@ -952,6 +965,7 @@ domain_suffix_set:
 - bce-cdn.com
 - bce-cdn.net
 - bcebos.com
+- bcehost.com
 - bcelive.com
 - bcfmglobal.com
 - bcvbw.com
@@ -1373,6 +1387,7 @@ domain_suffix_set:
 - cczq.net
 - cd120.com
 - cd120.info
+- cddyjy.com
 - cdkeynogap.com
 - cdn-go.cn
 - cdn30.org
@@ -1535,6 +1550,7 @@ domain_suffix_set:
 - cfzq.com
 - cg3da.com
 - cgames.com
+- cgsan.com
 - cgws.com
 - cgyouxi.com
 - ch.com
@@ -2047,6 +2063,7 @@ domain_suffix_set:
 - cydiabc.top
 - cyol.com
 - cyol.net
+- cysuo.com
 - cyts.com
 - cyzone.cn
 - cza84.cn
@@ -3977,6 +3994,7 @@ domain_suffix_set:
 - kcdnvip.com
 - kcttpa.com
 - kd100.com
+- kdgalaxy.com
 - kdocs.cn
 - kdslife.com
 - ke.com
@@ -4620,6 +4638,7 @@ domain_suffix_set:
 - mingyuanfund.com
 - mingyuanyun.com
 - minhangshi.com
+- minimax.cn
 - minimaxi.com
 - minitiao.com
 - mioffice.cn
@@ -4656,6 +4675,7 @@ domain_suffix_set:
 - modelarts-maas.cn
 - modelarts-maas.com
 - modelers.cn
+- modelscope.cn
 - modernjs.cn
 - moedu.com
 - moer.cn
@@ -5196,6 +5216,7 @@ domain_suffix_set:
 - qianuni.com
 - qianwen.com
 - qianwenai.com
+- qianwenaiapi.com
 - qianxin.com
 - qianxincdn.com
 - qianxuecloud.com
@@ -5600,6 +5621,7 @@ domain_suffix_set:
 - si12333.cn
 - sichuanair.com
 - sifou.com
+- siliconflow.cn
 - simei8.com
 - simuwang.com
 - sina.cn
@@ -5982,6 +6004,7 @@ domain_suffix_set:
 - tencentcloudapi.com
 - tencentcloudclub.com
 - tencentcloudcr.com
+- tencentcloudmaas.com
 - tencentcloudmarket.com
 - tencentcloudns.com
 - tencentcloudsec.com
@@ -5999,6 +6022,7 @@ domain_suffix_set:
 - tencentelasticsearch.com
 - tencentid.com
 - tencentidentity.com
+- tencentmaas.com
 - tencentmeeting.cn
 - tencentmeeting.com
 - tencentmiying.com
@@ -7160,6 +7184,7 @@ domain_suffix_set:
 - yinxiang.com
 - yinyuetai.com
 - yinzhaowang.com
+- yiqiaigc.com
 - yiqianbao.com
 - yiqifa.com
 - yiqifa.org
@@ -7499,6 +7524,7 @@ domain_suffix_set:
 - zjshulong.com
 - zjstv.com
 - zjxhedu.com
+- zjxingyun.xin
 - zjytxd.cn
 - zjytxp.cn
 - zjzs.net
@@ -7727,6 +7753,7 @@ domain_suffix_set:
 - cup.com.cn
 - cww.net.cn
 - cytxl.com.cn
+- dashscope.aliyuncs.com
 - datacon.org.cn
 - daton.com.cn
 - dayi.org.cn
@@ -8097,6 +8124,7 @@ domain_suffix_set:
 - zww.com.cn
 - zygbdszt.net.cn
 - zyhe.com.cn
+- cn-beijing.maas.aliyuncs.com
 - cn.pool.ntp.org
 - larksuite.com.ttdns1.com
 - larksuite.com.ttdns2.com
