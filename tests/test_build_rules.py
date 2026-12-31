@@ -5,7 +5,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from build_rules import BuildError, convert, convert_many, fetch_repo, fetch_sources, resolve, resolve_all  # noqa: E402
+from build_rules import BuildError, convert, convert_many, fetch_repo, fetch_sources, parse_extra, resolve, resolve_all  # noqa: E402
 
 
 class ConvertTest(unittest.TestCase):
@@ -141,6 +141,17 @@ class ResolveTest(unittest.TestCase):
         for bad in ({"sources": []}, {"source": "bett:a.list", "sources": ["bett:b.list"]}):
             with self.subTest(bad=bad), self.assertRaises(BuildError):
                 resolve_all(bad, self.SOURCES)
+
+    def test_parse_extra(self):
+        self.assertEqual(parse_extra("bett:a.list"), [])
+        self.assertEqual(parse_extra({"source": "bett:a.list"}), [])
+        self.assertEqual(
+            parse_extra({"source": "bett:a.list", "extra": ["DOMAIN,podcasts.itunes.apple.com"]}),
+            ["DOMAIN,podcasts.itunes.apple.com"],
+        )
+        for bad in ({"source": "bett:a.list", "extra": []}, {"source": "bett:a.list", "extra": "DOMAIN,a.com"}, {"source": "bett:a.list", "extra": [123]}):
+            with self.subTest(bad=bad), self.assertRaises(BuildError):
+                parse_extra(bad)
 
 
 class FetchSourcesTest(unittest.TestCase):

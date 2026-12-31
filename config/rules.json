@@ -27,7 +27,12 @@
       ]
     },
     "appletv.yaml": "bett:geosite/classical/apple-tvplus.list",
-    "apple-podcasts.yaml": "bett:geosite/classical/apple-podcasts.list",
+    "apple-podcasts.yaml": {
+      "source": "bett:geosite/classical/apple-podcasts.list",
+      "extra": [
+        "DOMAIN,podcasts.itunes.apple.com"
+      ]
+    },
     "apple-cn.yaml": "bett:geosite/classical/apple@cn.list",
     "microsoft-cn.yaml": "bett:geosite/classical/microsoft@cn.list",
     "ai.yaml": "bett:geosite/classical/category-ai-!cn.list",

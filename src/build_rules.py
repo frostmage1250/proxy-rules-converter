@@ -134,6 +134,16 @@ def resolve_all(entry, sources):
     return [resolve(entry, sources)]
 
 
+def parse_extra(entry):
+    """Return optional inline classical rule lines from a manifest entry."""
+    if not isinstance(entry, dict) or "extra" not in entry:
+        return []
+    extra = entry["extra"]
+    if not isinstance(extra, list) or not extra or any(not isinstance(line, str) for line in extra):
+        raise BuildError("Entry 'extra' must be a non-empty list of strings")
+    return extra
+
+
 def download(url):
     request = urllib.request.Request(url, headers={"User-Agent": "egern-rules-builder/2"})
     try:
@@ -215,6 +225,7 @@ def main(argv=None):
         entries = {name: entries[name] for name in wanted}
 
     resolved_by_file = {name: resolve_all(entry, manifest["sources"]) for name, entry in entries.items()}
+    extras_by_file = {name: parse_extra(entry) for name, entry in entries.items()}
     downloaded = fetch_sources(entries, resolved_by_file, manifest["sources"])
 
     outputs = {}  # convert everything before touching rules/
@@ -225,6 +236,8 @@ def main(argv=None):
             (downloaded[url], filename if len(resolved_sources) == 1 else f"{filename} ({url})", skip_types, exclude)
             for url, skip_types, exclude in resolved_sources
         ]
+        if extras_by_file[filename]:
+            inputs.append(("\n".join(extras_by_file[filename]), f"{filename} (extra)", set(), set()))
         rules, skipped = convert_many(inputs, filename, force_no_resolve=force_no_resolve)
         outputs[filename] = dump(rules)
         counts = ", ".join(f"{k}={len(v)}" for k, v in rules.items() if isinstance(v, list))
