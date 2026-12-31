@@ -26,7 +26,12 @@
         "sukka:non_ip/apple_intelligence.conf"
       ]
     },
-    "appletv.yaml": "bett:geosite/classical/apple-tvplus.list",
+    "appletv.yaml": {
+      "source": "bett:geosite/classical/apple-tvplus.list",
+      "extra": [
+        "DOMAIN,hls-svod.itunes.apple.com"
+      ]
+    },
     "apple-podcasts.yaml": {
       "source": "bett:geosite/classical/apple-podcasts.list",
       "extra": [
