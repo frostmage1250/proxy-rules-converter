@@ -4,3 +4,4 @@ domain_suffix_set:
 domain_set:
 - amp-api.podcasts.apple.com
 - podcasts.apple.com
+- podcasts.itunes.apple.com
