@@ -108,7 +108,7 @@
     "supplement_entries": 37,
     "supplement_sha256": "bfc0568024c8271ab8212f7e68cfe839fe718b14abc57bd11f84363b15f4d5a0",
     "supplement_source": "config/porn-supplement.list",
-    "upstream_domain_entries": 6521,
+    "upstream_domain_entries": 6522,
     "upstream_source": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list"
   },
   "proxy_gfw": {
@@ -131,8 +131,8 @@
       "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/anthropic.list"
     },
     "bett/geosite/category-porn": {
-      "bytes": 191216,
-      "sha256": "1fdeb26cc1e515a373c36ed606cb635c0b2dc5954ce48ec1432d171c2f36da66",
+      "bytes": 191241,
+      "sha256": "44da9039a460c620d3fe13089230568e1119b73fa71e761b39ba84242d80802c",
       "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/geosite/classical/category-porn.list"
     },
     "mcdn/adguard": {
